@@ -1,5 +1,7 @@
 @import '../components/habit-tracker/habit-tracker.styl';
 @import '../components/day-overview/day-overview.styl';
+@import '../components/vision-board/vision-board.styl';
+@import '../components/english/english.styl';
 
 :root
   --bg1: #EDE7F6
@@ -67,6 +69,7 @@ h2
   font-size 17px
 
 .mut
+  margin-bottom 4px
   color var(--mut)
   font-size 13px
 
@@ -173,8 +176,10 @@ textarea
 
 .cal
   display grid
-  grid-template-columns repeat(7, 1fr)
+  grid-template-columns repeat(7, minmax(0, 1fr))
   gap 4px
+  width 100%
+  max-width 100%
   text-align center
 
   .wd
@@ -182,6 +187,8 @@ textarea
     color var(--mut)
 
 .day
+  width 100%
+  min-width 0
   aspect-ratio 1
   min-height 58px
   border 1px solid transparent
@@ -526,7 +533,10 @@ dialog::backdrop
   padding 9px 18px
   border-radius 20px
   transition .3s
-  z-index 9
+  z-index 999
+  margin 20px
+  border 0
+  position fixed
 
   &.on
     transform translate(-50%, 0)
@@ -571,8 +581,8 @@ dialog::backdrop
       background var(--ac2)
 
     &.on
-      background var(--ac)
-      color #fff
+      background var(--ac2)
+      color var(--bg)
 
   #theme2
     margin-top auto
@@ -580,6 +590,22 @@ dialog::backdrop
 .nav-icon
   height 24px
   width 24px
+
+.nav-emoji
+  display inline-block
+  flex none
+  font-size 19px
+  line-height 24px
+  text-align center
+
+.page-icon-dark
+  display: none
+
+[data-theme='dark'] .page-icon-light
+  display: none
+
+[data-theme='dark'] .page-icon-dark
+  display: inline-block
 
 // Finance
 
@@ -770,7 +796,7 @@ dialog::backdrop
 
 @media (max-width: 860px)
   .grid
-    grid-template-columns 1fr
+    grid-template-columns minmax(0, 1fr)
 
   .sod
     grid-template-columns 1fr
@@ -805,6 +831,22 @@ dialog::backdrop
       margin-top 0
 
 @media (max-width: 560px)
+  // Календарь на главной: ячейки сжимаются под ширину плитки
+  .cal
+    gap 3px
+
+    .wd
+      font-size 11px
+
+  .day
+    min-height 52px
+    padding 3px 1px 13px
+    font-size 13px
+    border-radius 10px
+
+    .dots
+      bottom 3px
+
   .stats
     grid-template-columns repeat(2, 1fr)
 
@@ -841,3 +883,61 @@ dialog::backdrop
 
 #notes
   margin-top 14px
+
+// иконки
+.vb-bar .btn i
+  font-size 17px
+  line-height 1
+
+// справка
+dialog#dlg.help-dialog
+  width 94vw
+  max-width 1100px
+  max-height 90vh
+  padding 24px
+
+  .help-content
+    margin-top 16px
+    line-height 1.6
+
+    h3
+      margin 20px 0 8px
+      color var(--ac)
+
+    p
+      margin 0 0 12px
+
+    .help-end
+      text-align center
+      margin-top 24px
+      padding-top 16px
+      border-top 1px solid var(--ln)
+
+@media (max-width: 600px)
+  dialog#dlg.help-dialog
+    width calc(100% - 24px)
+    padding 16px
+
+// Красивый скроллбар
+*
+  scrollbar-width thin
+  scrollbar-color var(--ac) var(--bg1)
+
+*::-webkit-scrollbar
+  width 8px
+  height 8px
+
+*::-webkit-scrollbar-track
+  background var(--bg1)
+  border-radius 10px
+
+*::-webkit-scrollbar-thumb
+  background var(--ac)
+  border-radius 10px
+  border 2px solid var(--bg1)
+
+*::-webkit-scrollbar-thumb:hover
+  background var(--tx)
+
+#greet
+  font-size 18px

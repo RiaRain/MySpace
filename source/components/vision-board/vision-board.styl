@@ -1,0 +1,480 @@
+// Vision board (Карта желаний)
+//
+// Все размеры элементов заданы в cqw — процентах ширины доски
+// (.vb-frame — контейнер), поэтому доска масштабируется под любой экран.
+
+$vb-noise = url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .26 0 0 0 0 .1 0 0 0 1.1 -.35'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")
+
+$vb-hand = "Segoe Print", "Bradley Hand", "Marker Felt", "Chalkboard SE", "Comic Sans MS", cursive
+
+.vb
+  display flex
+  flex-direction column
+  gap 12px
+  min-width 0
+
+  [hidden]
+    display none !important
+
+// ----- Панели -----
+
+.vb-bar
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 8px
+  padding 10px 12px
+
+  select
+    width auto
+    max-width 100%
+    border 1px solid var(--ln)
+    background var(--card)
+    border-radius 12px
+    padding 7px 10px
+    cursor pointer
+
+.vb-sp
+  flex 1
+
+.vb-pal
+  display flex
+  flex-direction column
+  gap 8px
+  padding 10px 12px
+
+.vb-pg
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 6px
+
+  > .mut
+    width 66px
+    flex none
+
+.vb-pi
+  width 40px
+  height 40px
+  display grid
+  place-items center
+  padding 4px
+  border-radius 12px
+  border 1px solid var(--ln)
+  background var(--card)
+  cursor pointer
+  font-size 22px
+  line-height 1
+  transition .15s
+
+  &:hover
+    background var(--ac2)
+    transform translateY(-1px)
+
+  svg
+    display block
+    width 100%
+    height 100%
+
+  &.vb-pi-clip
+    padding 3px 10px
+
+  &.vb-pi-tape
+    width 58px
+
+  .vb-tape
+    display block
+    width 100%
+    aspect-ratio auto
+    height 14px
+
+.vb-sel
+  position sticky
+  top 8px
+  z-index 8
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 6px
+  min-height 54px
+  padding 8px 10px
+
+.vb-sel-t
+  margin-right 4px
+  padding 3px 10px
+  border-radius 10px
+  background var(--ac2)
+  font-size 13px
+
+.vb-sb
+  display inline-flex
+  align-items center
+  gap 5px
+  padding 6px 10px
+
+  span
+    font-size 13px
+
+// ----- Рамка и доска -----
+
+.vb-frame
+  container-type inline-size
+  padding 10px
+  border-radius 16px
+  background linear-gradient(135deg, #b07a45, #8a5b30 55%, #a06c3a)
+  box-shadow 0 10px 28px rgba(60, 35, 10, .35), inset 0 0 0 2px rgba(255, 255, 255, .18), inset 0 -3px 6px rgba(0, 0, 0, .3)
+
+.vb-board
+  position relative
+  isolation isolate
+  overflow hidden
+  border-radius 6px
+  outline none
+  user-select none
+  -webkit-user-select none
+  --sc: #fff
+  box-shadow inset 0 2px 12px rgba(0, 0, 0, .4)
+
+  &[data-bg='cork']
+    background-color #c99d66
+    background-image $vb-noise, radial-gradient(ellipse at 18% 22%, rgba(255, 232, 190, .35), transparent 45%), radial-gradient(ellipse at 82% 78%, rgba(110, 66, 28, .28), transparent 50%), radial-gradient(circle at 60% 30%, rgba(255, 240, 210, .18), transparent 35%)
+
+  &[data-bg='dark']
+    background-color #7d5a3c
+    background-image $vb-noise, radial-gradient(ellipse at 20% 20%, rgba(255, 210, 160, .2), transparent 45%), radial-gradient(ellipse at 80% 80%, rgba(30, 15, 5, .35), transparent 55%)
+
+  &[data-bg='paper']
+    --sc: #8d7ae0
+    background-color #fbf7ee
+    background-image linear-gradient(rgba(120, 100, 180, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 100, 180, .16) 1px, transparent 1px)
+    background-size 4cqw 4cqw
+
+  &[data-bg='felt']
+    background-color #5b4b8a
+    background-image $vb-noise, radial-gradient(ellipse at 25% 20%, rgba(255, 255, 255, .14), transparent 50%), radial-gradient(ellipse at 80% 85%, rgba(0, 0, 0, .25), transparent 55%)
+
+  &[data-bg='dark'] .vb-empty,
+  &[data-bg='felt'] .vb-empty
+    color rgba(255, 255, 255, .85)
+
+.vb-empty
+  position absolute
+  inset 0
+  display grid
+  place-content center
+  text-align center
+  padding 20px
+  line-height 1.6
+  color rgba(70, 42, 16, .75)
+  font-family $vb-hand
+  font-size 16px
+  pointer-events none
+
+.vb-hint
+  text-align center
+  line-height 1.5
+
+// ----- Элементы на доске -----
+
+.vbi
+  position absolute
+  touch-action none
+  cursor grab
+  user-select none
+  -webkit-user-select none
+  transform-origin 50% 50%
+
+  &:active
+    cursor grabbing
+
+  &.sel
+    outline 2px dashed var(--sc)
+    outline-offset 4px
+
+    .vbh
+      display flex
+
+.vbh
+  display none
+  position absolute
+  align-items center
+  justify-content center
+  width 28px
+  height 28px
+  border-radius 50%
+  background #fff
+  color #5a4aa8
+  border 2px solid #8d7ae0
+  box-shadow 0 2px 6px rgba(0, 0, 0, .35)
+  font-style normal
+  font-size 15px
+  line-height 1
+  z-index 5
+
+  &-rot
+    top -16px
+    right -16px
+    cursor grab
+
+    &:before
+      content '↻'
+
+  &-res
+    bottom -16px
+    right -16px
+    cursor nwse-resize
+
+    &:before
+      content '⤡'
+
+// Бумажные элементы
+
+.vb-paper
+  position relative
+  background #fff
+  color #3a3350
+  font-family $vb-hand
+  box-shadow 0 1px 2px rgba(0, 0, 0, .25), 0 9px 14px -7px rgba(0, 0, 0, .5)
+
+.vbt
+  overflow-wrap anywhere
+  white-space pre-wrap
+
+.vbta
+  display block
+  width 100%
+  height 100%
+  margin 0
+  padding 0
+  border 0
+  outline 0
+  resize none
+  background transparent
+  color inherit
+  font inherit
+  line-height inherit
+  text-align inherit
+  overflow hidden
+  user-select text
+  -webkit-user-select text
+  cursor text
+
+// Фото (полароид)
+
+.vbi-photo
+  .vb-paper
+    padding 4.5% 4.5% 0
+    border-radius 2px
+
+  img
+    display block
+    width 100%
+    height auto
+    object-fit cover
+    background #eee
+    pointer-events none
+    -webkit-user-drag none
+
+  .vbt
+    min-height 2.7em
+    padding .6em .25em .65em
+    text-align center
+    font-size unquote('max(10px, calc(var(--w) * .07cqw))')
+    line-height 1.25
+
+  &.sel .vbt:empty:before
+    content 'Подпись…'
+    opacity .4
+
+// Стикер-заметка
+
+.vbi-note
+  .vb-paper
+    aspect-ratio 1
+    padding 9% 9% 7%
+    border-radius 2px 2px 16px 2px
+    background var(--nc, #fff0a3)
+    background-image linear-gradient(180deg, rgba(255, 255, 255, .4), rgba(0, 0, 0, .05))
+
+  .vbt
+    height 100%
+    overflow hidden
+    font-size unquote('max(11px, calc(var(--w) * .075cqw))')
+    line-height 1.3
+
+    &:empty:before
+      content 'Двойной клик — текст'
+      opacity .45
+
+// Подпись-ярлык
+
+.vbi-label
+  .vb-paper
+    padding .45em .9em
+    border-radius 3px
+    text-align center
+    font-weight 700
+    background var(--nc, #ffd1e0)
+    background-image repeating-linear-gradient(135deg, rgba(255, 255, 255, .35) 0 6px, transparent 6px 12px)
+    outline 1.5px dashed rgba(0, 0, 0, .28)
+    outline-offset -5px
+    font-size unquote('max(12px, calc(var(--w) * .1cqw))')
+    line-height 1.25
+
+  .vbt:empty:before
+    content 'Подпись'
+    opacity .45
+
+// Крепления на фото и стикерах
+
+.vbf
+  position absolute
+  pointer-events none
+  z-index 2
+
+.vbf-pin
+  top 0
+  left 50%
+  width unquote('max(16px, calc(var(--w) * .13cqw))')
+  transform translate(-50%, -38%)
+
+  svg
+    display block
+    width 100%
+    height auto
+
+.vbf-tape
+  top 0
+  left 50%
+  width 46%
+  height unquote('max(12px, calc(var(--w) * .1cqw))')
+  transform translate(-50%, -50%) rotate(-3deg)
+  background repeating-linear-gradient(-45deg, rgba(255, 224, 138, .85) 0 7px, rgba(255, 243, 201, .85) 7px 14px)
+  box-shadow 0 1px 3px rgba(0, 0, 0, .25)
+
+.vbf-clip
+  top 0
+  left 14%
+  width unquote('max(10px, calc(var(--w) * .09cqw))')
+  transform translateY(-45%) rotate(8deg)
+
+  svg
+    display block
+    width 100%
+    height auto
+    filter drop-shadow(0 2px 2px rgba(0, 0, 0, .35))
+
+// Декор (отдельные элементы)
+
+.vbi-deco
+  line-height 0
+
+.vbi-pin,
+.vbi-clip
+  svg
+    display block
+    width 100%
+    height auto
+    filter drop-shadow(0 2px 2px rgba(0, 0, 0, .35))
+
+.vbi-tape
+  filter drop-shadow(0 1px 1.5px rgba(0, 0, 0, .35))
+
+.vb-tape
+  display block
+  width 100%
+  aspect-ratio 3.6
+  background repeating-linear-gradient(-45deg, var(--t1) 0 7px, var(--t2) 7px 14px)
+  opacity .92
+  clip-path polygon(0 0, 100% 0, 99% 12%, 100% 25%, 99% 37%, 100% 50%, 99% 62%, 100% 75%, 99% 87%, 100% 100%, 0 100%, 1% 87%, 0 75%, 1% 62%, 0 50%, 1% 37%, 0 25%, 1% 12%)
+
+.vb-em
+  text-align center
+  font-size unquote('calc(var(--w) * .8cqw)')
+  line-height 1
+  filter drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 3px rgba(0, 0, 0, .3))
+
+// ----- Адаптив -----
+
+@media (pointer: coarse)
+  .vbh
+    width 34px
+    height 34px
+    font-size 18px
+
+    &-rot
+      top -20px
+      right -20px
+
+    &-res
+      bottom -20px
+      right -20px
+
+@media (max-width: 560px)
+  // На телефоне панель выбранного элемента плавает над нижним меню,
+  // чтобы доска не «прыгала» при выборе элемента
+  .vb-sel
+    position fixed
+    left 8px
+    right 8px
+    top auto
+    bottom unquote('calc(74px + env(safe-area-inset-bottom, 0px))')
+    min-height 0
+    box-shadow 0 8px 28px rgba(60, 35, 10, .35)
+
+    &.is-empty
+      display none
+
+  .vb-bar
+    padding 8px
+
+    .btn
+      padding 7px 10px
+
+    select
+      flex 1 1 120px
+
+  .vb-sp
+    display none
+
+  .vb-sb
+    padding 7px 11px
+
+    span
+      display none
+
+    // Подписи оставляем только у главных действий
+    &[data-a='edit'] span,
+    &[data-a='color'] span,
+    &[data-a='fix'] span
+      display inline
+
+  .vb-pg > .mut
+    width 100%
+
+  .vb-frame
+    padding 6px
+    border-radius 12px
+
+  .vb-hint
+    font-size 12px
+
+// стикеры пользовательские
+.vbi-sticker {
+  display: block;
+}
+
+.vbi-sticker .vb-sticker {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.vbi-sticker .vb-sticker img {
+  width: 100%;
+  height: auto;
+  max-width: none;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}

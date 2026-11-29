@@ -28,5 +28,8 @@
     "webpack": "^5.113.0",
     "webpack-cli": "^7.3.1",
     "webpack-dev-server": "^5.2.7"
+  },
+  "dependencies": {
+    "html-to-image": "^1.11.13"
   }
 }

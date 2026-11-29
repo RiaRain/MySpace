@@ -2,6 +2,8 @@ import '../styles/main.styl';
 
 import { openHabitTracker } from '../components/habit-tracker/habit-tracker.js';
 import { initDayOverview } from '../components/day-overview/day-overview';
+import { mountVisionBoard, normVision } from '../components/vision-board/vision-board.js';
+import { mountEnglish, normEnglish } from '../components/english/english.js';
 
 /* ===== Данные и настройки ===== */
 
@@ -40,7 +42,6 @@ const defCats = [
   ['music', 'Музыка', '🎵', '#e58fb0'],
   ['home', 'Дом', '🏠', '#8fbf9f'],
   ['me', 'Личное', '🌸', '#c58fe0'],
-  ['mars', 'Марсик', '🐾', '#e09a7a'],
   ['other', 'Другое', '✨', '#a39cc4']
 ].map(([id, name, icon, color]) => ({
   id,
@@ -90,12 +91,7 @@ function norm(d) {
     asked: !!d.asked,
     fin: d.fin || [],
 
-    eng: {
-      words: d.eng?.words || [],
-      phrases: d.eng?.phrases || [],
-      gram: d.eng?.gram || [],
-      log: d.eng?.log || []
-    },
+    eng: normEnglish(d.eng),
 
     books: d.books || [],
     wish: d.wish || [],
@@ -103,6 +99,7 @@ function norm(d) {
     ach: d.ach || [],
     ideaCategories: d.ideaCategories || [],
     mood: d.mood || {},
+    vision: normVision(d.vision)
   };
 }
 
@@ -155,7 +152,7 @@ const dayTasks = d => S.tasks.filter(t => t.date === d);
 const awarded = id => S.score.tasks.includes(id);
 
 const total = () =>
-  S.score.tasks.length + 5 * S.score.days.length;
+  S.score.tasks.length + 5 * S.score.days.length - (S.score.spent || 0);
 
 const dayPts = d =>
   dayTasks(d).filter(t => awarded(t.id)).length +
@@ -184,12 +181,18 @@ function toast(m) {
   const t = $('#toast');
 
   t.textContent = m;
+
+  if (!t.matches(':popover-open')) {
+    t.showPopover();
+  }
+
   t.classList.add('on');
 
   clearTimeout(toast.h);
 
   toast.h = setTimeout(() => {
     t.classList.remove('on');
+    t.hidePopover();
   }, 2200);
 }
 
@@ -463,7 +466,6 @@ function render() {
   week();
   notes();
   habits();
-  review();
 }
 
 function head() {
@@ -478,15 +480,12 @@ function head() {
   $('#greet').textContent += (S.name ? ', ' + S.name : '') + ' ✨';
 
   $('#today').textContent = longDate(today());
-  // $('#theme').textContent = S.theme === 'dark' ? '☀️' : '🌙';
 
   document.documentElement.dataset.theme = S.theme;
 }
 
 function start() {
   const s = S.start[sel] || {};
-
-  $('#sodDate').textContent = '· ' + longDate(sel);
 
   $('#mood').innerHTML = ['😞', '🙁', '😐', '🙂', '😄']
     .map((e, i) => `
@@ -501,8 +500,6 @@ function start() {
         ${i}
       </button>
     `).join('');
-
-  $('#main').value = s.main || '';
 }
 
 function setStart(k, v) {
@@ -883,7 +880,6 @@ function record(sec, tid) {
 
   day();
   week();
-  review();
 }
 
 function tStop() {
@@ -1089,24 +1085,6 @@ function habitForm(h) {
   );
 }
 
-/* ===== Итог дня ===== */
-
-function review() {
-  const all = dayTasks(sel);
-  const done = all.filter(t => t.done).length;
-  const r = S.review[sel] || {};
-
-  $('#rStats').innerHTML = `
-    <div><b>${done}</b>выполнено</div>
-    <div><b>${all.length - done}</b>осталось</div>
-    <div><b>${fmtDur(focusSec(sel))}</b>в фокусе</div>
-    <div><b>${dayPts(sel)}</b>баллов</div>
-  `;
-
-  $('#rGood').value = r.good || '';
-  $('#rNext').value = r.next || '';
-}
-
 /* ===== Обработчики главной страницы ===== */
 
 function pickDate(d) {
@@ -1310,31 +1288,6 @@ $('#nAdd').onclick = () => {
   render();
 };
 
-$('#main').oninput = e => {
-  setStart('main', e.target.value);
-
-  $('#dMain').innerHTML = e.target.value
-    ? '🎯 Главное: <b>' + esc(e.target.value) + '</b>'
-    : '';
-};
-
-$('#rGood').oninput = e => {
-  (S.review[sel] = S.review[sel] || {}).good = e.target.value;
-  save();
-};
-
-$('#rNext').oninput = e => {
-  (S.review[sel] = S.review[sel] || {}).next = e.target.value;
-  save();
-};
-
-// $('#theme').onclick = () => {
-//   S.theme = S.theme === 'dark' ? 'light' : 'dark';
-
-//   save();
-//   head();
-// };
-
 document.addEventListener('input', e => {
   if (e.target.id === 'tmin') {
     const v = parseInt(e.target.value);
@@ -1366,6 +1319,57 @@ $('#exp').onclick = () => {
 
 $('#imp').onclick = () => $('#file').click();
 
+document.addEventListener('click', e => {
+  if (!e.target.closest('#help')) return;
+
+  const d = $('#dlg');
+
+  d.classList.add('help-dialog');
+
+  d.innerHTML = `
+    <div class="row sp">
+      <h2 style="margin:0">Справка My Space</h2>
+      <button class="ib" onclick="
+        this.closest('dialog').classList.remove('help-dialog');
+        this.closest('dialog').close();
+      ">✕</button>
+    </div>
+
+    <div class="help-content">
+
+      <h3>Добро пожаловать в My Space!</h3>
+      <p>Твоё личное пространство для планирования, развития, вдохновения и организации повседневной жизни.</p>
+
+      <h3>Разделы приложения</h3>
+
+      <p><b>Главная</b> — задачи, календарь, привычки, заметки и таймер.</p>
+      <p><b>Финансы</b> — учёт доходов, расходов и бюджета.</p>
+      <p><b>Языки</b> — изучение иностранных языков и работа с новыми словами.</p>
+      <p><b>Книги</b> — список книг, чтение и личная библиотека.</p>
+      <p><b>Вишлист</b> — желания, стоимость, изображения и ссылки на покупки.</p>
+      <p><b>Карта желаний</b> — визуализация мечт и целей.</p>
+      <p><b>Идеи</b> — хранение мыслей, задумок и проектов.</p>
+      <p><b>Достижения</b> — учёт успехов и личного прогресса.</p>
+
+      <h3>Баллы</h3>
+      <p>За выполненную задачу начисляется 1 балл, за закрытый день — 5 баллов. Баллы можно тратить на желания из вишлиста. При отмене покупки они возвращаются.</p>
+
+      <h3>Экспорт и импорт</h3>
+      <p><b>Экспорт</b> сохраняет резервную копию данных в JSON-файл.</p>
+      <p><b>Импорт</b> восстанавливает данные из сохранённой копии и может заменить текущую информацию. Перед импортом рекомендуется сделать экспорт.</p>
+
+      <h3>Хранение данных</h3>
+      <p>Данные хранятся локально в браузере на этом устройстве. Облачной синхронизации нет.</p>
+      <p>При очистке данных браузера или смене устройства информация может потеряться. Для переноса используй экспорт и импорт.</p>
+      <p>Объём хранилища зависит от браузера. Большое количество изображений может привести к достижению лимита.</p>
+
+      <p class="help-end"><b>Твоё пространство. Твои цели. Твой темп.</b></p>
+
+    </div>
+  `;
+
+  d.showModal();
+});
 $('#file').onchange = e => {
   const f = e.target.files[0];
 
@@ -1478,33 +1482,34 @@ H['day.mood'] = () => {
 let cur = 'home';
 
 const PAGES = [
-  ['home', 'home.png', 'Главная'],
-  ['fin', 'pay.png', 'Финансы'],
-  ['eng', 'english.png', 'Английский'],
-  ['books', 'books.png', 'Книги'],
-  ['wish', 'gift.png', 'Вишлист'],
-  ['ideas', 'idea.png', 'Идеи'],
-  ['ach', 'win.png', 'Достижения']
+  ['home', 'home.png', 'home-dark.png', 'Главная'],
+  ['fin', 'pay.png', 'pay-dark.png', 'Финансы'],
+  ['eng', 'english.png', 'english-dark.png', 'Языки'],
+  ['books', 'books.png', 'books-dark.png', 'Книги'],
+  ['wish', 'gift.png', 'gift-dark.png', 'Вишлист'],
+  ['vision', 'map.png', 'map-dark.png', 'Карта желаний'],
+  ['ideas', 'idea.png', 'idea-dark.png', 'Идеи'],
+  ['ach', 'win.png', 'win-dark.png', 'Достижения']
 ];
 
 const CHEER = [
   '+1 ⭐ Так держать!',
-  '+1 ⭐ Ещё шаг к клубку 🧶',
+  '+1 ⭐ Ещё шаг к домику',
   '+1 ⭐ Умничка!',
-  '+1 ⭐ Звёздочка твоя ✨'
+  '+1 ⭐ Звёздочка твоя'
 ];
 
 const QUOTES = [
-  'Маленькие шаги каждый день строят большие миры ✨',
-  'Ты создаёшь красивое и полезное — продолжай 🌸',
-  'Один ряд петель, одна нота, одна строчка кода — и вот уже путь 🧶',
-  'Звёзды тоже когда-то были облаком пыли. Расти в своём темпе 🌌',
-  'Сегодня отличный день, чтобы выучить что-то новое 📚',
-  'Твоё любопытство — твоя суперсила 🔭',
-  'Пусть Петербург вдохновляет, а клавиши фортепиано звучат 🎹',
-  'Красиво, уютно и по-твоему — так и живём 🪐',
-  'Большие цели складываются из спокойных ежедневных шагов 🚀',
-  'Ты уже далеко ушла от себя вчерашней 💫'
+  'Маленькие шаги каждый день создают большие перемены ✨',
+  'Каждый день — возможность создать что-то полезное и интересное 🌸',
+  'Шаг за шагом складывается большой путь 🧶',
+  'Звёзды тоже когда-то были облаком пыли. Всему своё время 🌌',
+  'Сегодня отличный день, чтобы узнать что-то новое 📚',
+  'Любопытство — настоящая суперсила 🔭',
+  'Пусть сегодня будет больше вдохновения!',
+  'Красиво, уютно и по-своему — именно так 🪐',
+  'Большие цели достигаются благодаря небольшим ежедневным шагам 🚀',
+  'Каждый новый день — ещё один шаг вперёд 💫'
 ];
 
 const rr = () => cur === 'home' ? render() : R[cur]();
@@ -1613,9 +1618,18 @@ const shrink = (f, m = 380) => new Promise(r => {
 
 $('#nav').innerHTML =
   '<b>My Space</b>' +
-  PAGES.map(([k, i, t]) => `
+  PAGES.map(([k, lightIcon, darkIcon, t]) => `
     <button data-p="${k}">
-      <img class="nav-icon" src="assets/icons/${i}" alt="">
+      <img
+        class="nav-icon page-icon-light"
+        src="assets/icons/${darkIcon}?v=2"
+        alt=""
+      >
+      <img
+        class="nav-icon page-icon-dark"
+        src="assets/icons/${lightIcon}"
+        alt=""
+      >
       ${t}
     </button>
   `).join('') +
@@ -1651,7 +1665,8 @@ function go(p) {
   document.querySelectorAll('#nav [data-p]').forEach(b => {
     b.classList.toggle('on', b.dataset.p === p);
   });
-
+console.log('Переход:', p);
+console.log('Рендерер:', R[p]);
   rr();
 
   scrollTo(0, 0);
@@ -2023,333 +2038,18 @@ function finForm(x) {
 
 /* ===== Английский ===== */
 
-let et = 'words';
-
 R.eng = () => {
-  const e = S.eng;
+  console.log('Открываем английский');
+  const host = document.createElement('div');
 
-  const dn = e.words.filter(w => w.done).length;
+  host.id = 'english-root';
+  $('#pg').replaceChildren(host);
 
-  const days = [...Array(7)].map((_, i) => {
-    const d = new Date();
-
-    d.setDate(d.getDate() - 6 + i);
-
-    return dk(d);
+  mountEnglish(host, S.eng, {
+    onChange: save,
+    toast
   });
-
-  const mins = days.map(d =>
-    e.log
-      .filter(l => l.date === d)
-      .reduce((a, l) => a + l.min, 0)
-  );
-
-  const item = k =>
-    e[k].length
-      ? `
-        <ul>
-          ${e[k].map(w => `
-            <li class="task ${w.done ? 'done' : ''}">
-              <button
-                class="chk"
-                data-c="eng.tg"
-                data-id="${w.id}"
-                data-v="${k}"
-                title="Выучено"
-              >
-                ${w.done ? '✓' : ''}
-              </button>
-
-              <div class="tb">
-                <div class="tt">
-                  <b>${esc(w.w)}</b> — ${esc(w.tr)}
-                </div>
-
-                ${w.ex ? `<div class="tn">${esc(w.ex)}</div>` : ''}
-              </div>
-
-              <div class="ta">
-                ${acts('eng', w.id, k)}
-              </div>
-            </li>
-          `).join('')}
-        </ul>
-      `
-      : `
-        <div class="empty">
-          Пока пусто. Добавь первое, и словарь начнёт расти 🌱
-        </div>
-      `;
-
-  const body =
-    et === 'gram'
-      ? e.gram.length
-        ? e.gram.map(g => `
-            <div class="ach">
-              <div class="row sp">
-                <b>📐 ${esc(g.title)}</b>
-                <span>${acts('eng', g.id, 'gram')}</span>
-              </div>
-
-              <div class="tn">${esc(g.text)}</div>
-            </div>
-          `).join('')
-        : '<div class="empty">Здесь будут правила и заметки по грамматике 📐</div>'
-
-      : et === 'log'
-        ? e.log.length
-          ? [...e.log]
-              .sort((a, b) => b.date.localeCompare(a.date))
-              .map(l => `
-                <div class="ach">
-                  <div class="row sp">
-                    <b>${fd(l.date)} · ${l.min} мин</b>
-                    <span>${acts('eng', l.id, 'log')}</span>
-                  </div>
-
-                  <div>${esc(l.what)}</div>
-                </div>
-              `).join('')
-          : '<div class="empty">Запиши первое занятие. Регулярность — это магия ✨</div>'
-
-        : item(et);
-
-  $('#pg').innerHTML = hd(
-    'Английский',
-    'Каждое новое слово — окно в большой мир 🌍'
-  ) +
-
-  `
-    <div class="kpis">
-      <div class="card kpi">
-        <span class="mut">Изучено слов</span>
-        <b>
-          ${dn}
-          <small class="mut">из ${e.words.length}</small>
-        </b>
-      </div>
-
-      <div class="card kpi">
-        <span class="mut">Занятия за 7 дней</span>
-        <b>${mins.filter(Boolean).length} / 7</b>
-
-        <div>
-          ${mins.map(m => `
-            <span class="dot ${m ? 'on' : ''}"></span>
-          `).join('')}
-        </div>
-      </div>
-
-      <div class="card kpi">
-        <span class="mut">Минут за неделю</span>
-        <b>${mins.reduce((a, b) => a + b, 0)}</b>
-      </div>
-    </div>
-
-    <section class="card">
-      <div class="row sp">
-        <div class="tabs">
-          ${[
-            ['words', 'Слова'],
-            ['phrases', 'Фразы'],
-            ['gram', 'Грамматика'],
-            ['log', 'Занятия']
-          ].map(([k, t]) => `
-            <button
-              class="btn ${et === k ? 'on' : ''}"
-              data-c="eng.t"
-              data-id="${k}"
-            >
-              ${t}
-            </button>
-          `).join('')}
-        </div>
-
-        <button class="btn pri" data-c="eng.add">
-          + Добавить
-        </button>
-      </div>
-
-      ${body}
-    </section>
-  `;
 };
-
-/* ===== Обработчики английского ===== */
-
-H['eng.t'] = id => {
-  et = id;
-  R.eng();
-};
-
-H['eng.tg'] = (id, b) => {
-  const w = find(S.eng[b.dataset.v], id);
-
-  w.done = !w.done;
-
-  save();
-  R.eng();
-};
-
-H['eng.add'] = () =>
-  et === 'gram'
-    ? gramForm()
-    : et === 'log'
-      ? logForm()
-      : itemForm(et);
-
-H['eng.ed'] = (id, b) => {
-  const k = b.dataset.v;
-
-  if (k === 'gram') {
-    gramForm(find(S.eng.gram, id));
-  } else if (k === 'log') {
-    logForm(find(S.eng.log, id));
-  } else {
-    itemForm(k, find(S.eng[k], id));
-  }
-};
-
-H['eng.rm'] = (id, b) =>
-  rm(S.eng[b.dataset.v], id, 'Удалить запись?');
-
-/* ===== Формы английского ===== */
-
-function itemForm(k, x) {
-  const ph = k === 'words';
-
-  form(
-    x ? 'Изменить' : ph ? 'Новое слово' : 'Новая фраза',
-    [
-      {
-        k: 'w',
-        label: ph ? 'Слово' : 'Фраза',
-        val: x?.w || ''
-      },
-      {
-        k: 'tr',
-        label: 'Перевод',
-        val: x?.tr || ''
-      },
-      {
-        k: 'ex',
-        label: 'Пример или комментарий',
-        type: 'textarea',
-        val: x?.ex || ''
-      }
-    ],
-    v => {
-      if (!v.w.trim()) return false;
-
-      const o = {
-        w: v.w.trim(),
-        tr: v.tr.trim(),
-        ex: v.ex.trim()
-      };
-
-      if (x) {
-        Object.assign(x, o);
-      } else {
-        S.eng[k].push({
-          id: uid(),
-          done: false,
-          ...o
-        });
-      }
-
-      save();
-      R.eng();
-    }
-  );
-}
-
-function gramForm(x) {
-  form(
-    x ? 'Изменить тему' : 'Грамматическая тема',
-    [
-      {
-        k: 'title',
-        label: 'Тема',
-        val: x?.title || ''
-      },
-      {
-        k: 'text',
-        label: 'Заметки и правила',
-        type: 'textarea',
-        val: x?.text || ''
-      }
-    ],
-    v => {
-      if (!v.title.trim()) return false;
-
-      const o = {
-        title: v.title.trim(),
-        text: v.text.trim()
-      };
-
-      if (x) {
-        Object.assign(x, o);
-      } else {
-        S.eng.gram.push({
-          id: uid(),
-          ...o
-        });
-      }
-
-      save();
-      R.eng();
-    }
-  );
-}
-
-function logForm(x) {
-  form(
-    x ? 'Изменить занятие' : 'Новое занятие',
-    [
-      {
-        k: 'date',
-        label: 'Дата',
-        type: 'date',
-        val: x?.date || today()
-      },
-      {
-        k: 'min',
-        label: 'Продолжительность, мин',
-        type: 'number',
-        val: x?.min || ''
-      },
-      {
-        k: 'what',
-        label: 'Что изучала',
-        type: 'textarea',
-        val: x?.what || ''
-      }
-    ],
-    v => {
-      const m = Math.round(parseFloat(v.min));
-
-      if (!v.date || !(m > 0)) return false;
-
-      const o = {
-        date: v.date,
-        min: m,
-        what: v.what.trim()
-      };
-
-      if (x) {
-        Object.assign(x, o);
-      } else {
-        S.eng.log.push({
-          id: uid(),
-          ...o
-        });
-      }
-
-      save();
-      R.eng();
-    }
-  );
-}
 
 /* ===== Книги ===== */
 
@@ -2748,15 +2448,29 @@ H['wish.rm'] = id =>
 
 H['wish.tg'] = id => {
   const w = find(S.wish, id);
+  if (!w) return;
 
-  w.done = !w.done;
+  const price = Math.max(0, Number(w.price) || 0);
+
+  if (!w.done) {
+    if (total() < price) {
+      toast('Недостаточно баллов 😕');
+      return;
+    }
+
+    S.score.spent = (S.score.spent || 0) + price;
+    w.done = true;
+
+    toast(`Желание исполнено! −${price} ⭐`);
+  } else {
+    S.score.spent = Math.max(0, (S.score.spent || 0) - price);
+    w.done = false;
+
+    toast(`Баллы возвращены! +${price} ⭐`);
+  }
 
   save();
   R.wish();
-
-  if (w.done) {
-    toast('Желание исполнено! 🎉');
-  }
 };
 
 function wishForm(x) {
@@ -2822,6 +2536,22 @@ function wishForm(x) {
     }
   );
 }
+
+/* ===== Карта желаний ===== */
+
+R.vision = () => {
+  $('#pg').innerHTML =
+    hd(
+      'Карта желаний',
+      'Собери доску мечты: фото, стикеры и украшения. Всё сохраняется автоматически'
+    ) +
+    '<div id="vbHost"></div>';
+
+  mountVisionBoard($('#vbHost'), S.vision, {
+    onChange: save,
+    toast
+  });
+};
 
 /* ===== Идеи ===== */
 
@@ -3289,7 +3019,7 @@ R.ach = () => {
               `).join('')
             : `
               <div class="empty">
-                В этот день пока пусто. А ведь ты наверняка сделала что-то классное 🌟
+                В этот день пока пусто. А ведь ты наверняка сделал(а) что-то классное 🌟
               </div>
             `
         }

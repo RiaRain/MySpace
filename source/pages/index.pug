@@ -19,6 +19,7 @@ block content
           .mut#quote
 
         .row
+          button.btn#help(title="Справка" aria-label="Справка") ?
           button.btn#exp ⬇ Экспорт
           button.btn#imp ⬆ Импорт
           input#file(type="file" accept=".json" hidden)
@@ -47,8 +48,7 @@ block content
           | +1 балл за задачу (один раз), +5 за закрытый день (один раз на дату).
 
       section.card(style="margin-bottom:16px")
-        h2 Старт дня
-          span.mut#sodDate
+        h2 Состояние сегодня
 
         .sod
           div
@@ -58,10 +58,6 @@ block content
           div
             .mut Энергия
             .pick#energy
-
-          label.mut
-            | Моё главное дело сегодня
-            input#main(placeholder="Что сегодня приблизит тебя к мечте?")
 
       .grid
         section.card
@@ -115,21 +111,7 @@ block content
 
           #habits
 
-        section.card.full
-          h2 Итог дня
-
-          .stats#rStats(style="margin-bottom:12px")
-
-          .grid
-            label.mut
-              | Что сегодня получилось?
-              textarea#rGood
-
-            label.mut
-              | Что нужно перенести или сделать завтра?
-              textarea#rNext
-
     main#pg(hidden)
 
   dialog#dlg
-  #toast
+  #toast(popover="manual")

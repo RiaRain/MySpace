@@ -1,0 +1,1038 @@
+// Раздел «Английский» (изучение языков)
+// Классы с префиксами eng-, ec-, es-, er-, eg-
+
+.eng
+  display flex
+  flex-direction column
+  gap 12px
+  min-width 0
+
+.eng-body
+  display flex
+  flex-direction column
+  gap 12px
+  min-width 0
+
+// ----- Языки и вкладки -----
+
+.eng-langs
+  display flex
+  flex-wrap wrap
+  gap 6px
+
+.eng-lang,
+.eng-chipb
+  border 1px solid var(--ln)
+  background var(--card)
+  border-radius 20px
+  padding 6px 13px
+  cursor pointer
+  transition .15s
+
+  &:hover
+    background var(--ac2)
+
+  &.on
+    background var(--ac)
+    color #fff
+    border-color transparent
+
+.eng-chipb
+  padding 3px 11px
+  font-size 13px
+
+.eng-tabs
+  display flex
+  gap 6px
+  overflow-x auto
+  padding-bottom 4px
+  scrollbar-width none
+  -webkit-overflow-scrolling touch
+
+  &::-webkit-scrollbar
+    display none
+
+.eng-tab
+  flex none
+  border 1px solid transparent
+  background transparent
+  border-radius 12px
+  padding 7px 13px
+  cursor pointer
+  white-space nowrap
+  transition .15s
+
+  &:hover
+    background var(--ac2)
+
+  &.on
+    background var(--ac2)
+    border-color var(--ac)
+    font-weight 600
+
+.eng-chips,
+.eng-prefs
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 6px
+
+.eng-prefs .mut
+  margin-left 4px
+
+.eng-bar
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 8px
+
+.eng-q
+  flex 1 1 180px
+  min-width 0
+
+// ----- Обзор -----
+
+.eng-grid
+  display grid
+  grid-template-columns repeat(2, minmax(0, 1fr))
+  gap 16px
+
+.eng-full
+  grid-column 1 / -1
+
+.eng-streak
+  font-weight 600
+  background var(--pk)
+  border-radius 20px
+  padding 2px 12px
+
+.eng-goal
+  margin-bottom 8px
+
+  b
+    font-size 22px
+
+.eng-start
+  margin-top 12px
+  gap 8px
+
+.eng-badge
+  display inline-block
+  min-width 20px
+  margin-left 4px
+  padding 0 6px
+  border-radius 10px
+  background rgba(255, 255, 255, .28)
+  font-size 12px
+  text-align center
+
+.eng-prog
+  height 8px
+  border-radius 8px
+  background var(--ac2)
+  overflow hidden
+
+  i
+    display block
+    height 100%
+    border-radius 8px
+    background linear-gradient(90deg, var(--ac), #e58fb0)
+    transition width .4s
+
+.eng-stats
+  display grid
+  grid-template-columns repeat(auto-fit, minmax(92px, 1fr))
+  gap 8px
+  text-align center
+  margin-bottom 12px
+
+  div
+    background var(--pk)
+    border-radius 12px
+    padding 8px 4px
+    font-size 12px
+    color var(--mut)
+
+  b
+    display block
+    font-size 18px
+    color var(--tx)
+
+.eng-seg
+  display flex
+  height 12px
+  border-radius 8px
+  overflow hidden
+  background var(--ac2)
+
+  i
+    display block
+    height 100%
+
+.s0
+  background #c8c2e8
+
+.s1
+  background #f5b942
+
+.s2
+  background #7fb593
+
+.eng-legend
+  display flex
+  flex-wrap wrap
+  gap 12px
+  margin-top 6px
+
+  i
+    display inline-block
+    width 9px
+    height 9px
+    border-radius 50%
+    margin-right 4px
+
+.eng-chart
+  display flex
+  align-items flex-end
+  gap 4px
+  height 110px
+  margin 6px 0
+
+  &.small
+    height 70px
+
+.eng-col
+  flex 1
+  min-width 0
+  height 100%
+  display flex
+  flex-direction column
+  justify-content flex-end
+  align-items center
+  gap 3px
+
+  i
+    display block
+    width 100%
+    max-width 22px
+    min-height 3px
+    border-radius 6px 6px 2px 2px
+    background linear-gradient(180deg, var(--ac), #e58fb0)
+
+  span
+    font-size 10px
+    color var(--mut)
+
+.eng-tbl
+  display grid
+  gap 2px
+
+.eng-tr
+  display grid
+  grid-template-columns 1.6fr .7fr .9fr .8fr
+  gap 6px
+  align-items center
+  padding 7px 8px
+  border 0
+  border-radius 10px
+  background transparent
+  text-align left
+  cursor pointer
+
+  &.head
+    cursor default
+    color var(--mut)
+    font-size 12px
+
+  &:not(.head):hover
+    background var(--ac2)
+
+  &.on
+    background var(--pk)
+    font-weight 600
+
+.eng-danger
+  margin-top 10px
+  color #c0494f
+
+.eng-log
+  list-style none
+  margin 8px 0 0
+  padding 0
+
+  li
+    display flex
+    justify-content space-between
+    align-items center
+    gap 8px
+    padding 6px 0
+    border-top 1px solid var(--ln)
+
+// ----- Словарь -----
+
+.eng-wl
+  list-style none
+  margin 0
+  padding 0
+  display grid
+  gap 8px
+
+.eng-w
+  display flex
+  justify-content space-between
+  gap 10px
+  padding 11px 14px
+  border-radius 16px
+  background var(--card)
+  border 1px solid var(--ln)
+
+.eng-w-main
+  min-width 0
+
+.eng-w-h
+  display flex
+  flex-wrap wrap
+  align-items center
+  gap 6px
+
+  b
+    font-size 16px
+
+.eng-ts
+  color var(--mut)
+  font-size 13px
+
+.eng-w-tr
+  margin-top 2px
+
+.eng-w-ex
+  margin-top 2px
+  font-style italic
+
+.eng-w-side
+  display flex
+  flex-direction column
+  align-items flex-end
+  justify-content space-between
+  gap 4px
+  flex none
+
+.eng-chip
+  display inline-block
+  padding 0 8px
+  border-radius 10px
+  background var(--ac2)
+  font-size 11px
+  color var(--mut)
+
+  &.ok
+    background #cfe9d6
+    color #2f6a45
+
+  &.lv
+    margin-left 6px
+    background var(--ac)
+    color #fff
+
+.eng-box
+  display inline-flex
+  gap 3px
+
+  i
+    width 7px
+    height 7px
+    border-radius 50%
+    background var(--ac2)
+
+    &.on
+      background var(--ac)
+
+.eng-say
+  font-size 15px
+  padding 1px 4px
+
+.eng-more
+  text-align center
+  margin-top 8px
+
+.eng-find
+  width 100%
+  margin-top 2px
+
+// ----- Глаголы -----
+
+.eng-vh,
+.eng-v
+  display grid
+  grid-template-columns 1fr 1.2fr 1.2fr 1.6fr auto
+  gap 8px
+  align-items center
+
+.eng-vh
+  padding 0 14px
+  color var(--mut)
+  font-size 12px
+
+.eng-vl
+  list-style none
+  margin 0
+  padding 0
+  display grid
+  gap 6px
+
+.eng-v
+  padding 8px 14px
+  border-radius 14px
+  background var(--card)
+  border 1px solid var(--ln)
+
+  .vt
+    color var(--mut)
+    font-size 13px
+
+  .vs
+    display flex
+    align-items center
+    gap 4px
+    justify-content flex-end
+
+// ----- Грамматика -----
+
+.eng-g
+  padding 0
+  overflow hidden
+
+  &.done
+    border-color #9ccaa9
+
+.eng-g-h
+  display flex
+  justify-content space-between
+  align-items center
+  gap 10px
+  padding 13px 16px
+  cursor pointer
+
+.eng-g-b
+  padding 0 16px 14px
+  border-top 1px solid var(--ln)
+
+  h4
+    margin 14px 0 4px
+    color var(--ac)
+
+  p
+    margin 6px 0
+
+  ul
+    margin 4px 0
+    padding-left 20px
+
+  code
+    background var(--ac2)
+    border-radius 6px
+    padding 0 5px
+
+  .row
+    margin-top 12px
+    gap 8px
+
+.eng-st
+  border 1px solid var(--ln)
+  background var(--ac2)
+  border-radius 12px
+  padding 2px 10px
+  font-size 12px
+  cursor pointer
+
+  &.learning
+    background #fbe7b8
+
+  &.done
+    background #cfe9d6
+    color #2f6a45
+
+.eng-arrow
+  color var(--mut)
+
+.eg-t
+  border-collapse collapse
+  margin 8px 0
+  width 100%
+  font-size 14px
+
+  td
+    padding 5px 10px
+    border 1px solid var(--ln)
+
+.eg-ex
+  margin 6px 0
+  padding 8px 12px
+  border-left 3px solid var(--ac)
+  border-radius 0 10px 10px 0
+  background var(--pk)
+  font-style italic
+
+// ----- Ресурсы -----
+
+.eng-rc
+  margin 8px 0 0
+  font-size 15px
+  color var(--ac)
+
+.eng-res
+  display grid
+  grid-template-columns repeat(auto-fill, minmax(260px, 1fr))
+  gap 10px
+
+.eng-r
+  display flex
+  justify-content space-between
+  gap 8px
+  padding 12px 14px
+
+  a
+    display grid
+    gap 2px
+    min-width 0
+    color var(--tx)
+    text-decoration none
+
+    b
+      color var(--ac)
+
+    span
+      font-size 13px
+
+  &:hover
+    transform translateY(-1px)
+
+.eng-r-a
+  flex none
+  display flex
+
+// ----- Занятие: карточки -----
+
+.es-head
+  display flex
+  align-items center
+  gap 10px
+
+.es-prog
+  flex 1
+  min-width 0
+
+.ib.on
+  background var(--ac2)
+
+.ec-wrap
+  display flex
+  justify-content center
+  perspective 1200px
+  margin 6px 0
+
+.ec
+  width 100%
+  max-width 480px
+  height 280px
+  cursor pointer
+  -webkit-tap-highlight-color transparent
+  animation ec-pop .35s ease
+
+.ec-in
+  position relative
+  width 100%
+  height 100%
+  transform-style preserve-3d
+  -webkit-transform-style preserve-3d
+  transition transform .6s cubic-bezier(.4, .2, .2, 1)
+
+.ec.flip .ec-in
+  transform rotateY(180deg)
+
+.ec-face
+  position absolute
+  inset 0
+  display flex
+  flex-direction column
+  align-items center
+  justify-content center
+  gap 8px
+  padding 20px
+  text-align center
+  border-radius 26px
+  border 1px solid var(--ln)
+  background var(--card)
+  box-shadow var(--sh)
+  backface-visibility hidden
+  -webkit-backface-visibility hidden
+  overflow auto
+
+  &.back
+    transform rotateY(180deg)
+    background linear-gradient(145deg, var(--ac2), var(--pk))
+
+.ec-big
+  font-size 30px
+  font-weight 700
+  line-height 1.2
+  overflow-wrap anywhere
+
+.ec-ts
+  color var(--mut)
+  font-size 17px
+
+.ec-sub
+  color var(--mut)
+  font-size 17px
+
+.ec-ex
+  margin-top 4px
+  font-style italic
+  color var(--mut)
+  font-size 15px
+
+.ec-tip
+  position absolute
+  bottom 12px
+
+.ec-vs
+  display grid
+  gap 12px
+
+  small
+    display block
+    color var(--mut)
+
+  b
+    font-size 26px
+
+.es-grade
+  display flex
+  justify-content center
+  gap 8px
+  margin 10px 0
+
+  .btn
+    flex 1
+    max-width 160px
+    padding 10px 12px
+
+  .g0
+    background #f7d0d4
+
+  .g1
+    background #fbe7b8
+
+  .g2
+    background #cfe9d6
+
+.es-keys
+  text-align center
+
+@media (pointer: coarse)
+  .es-keys
+    display none
+
+.es-q
+  text-align center
+  display flex
+  flex-direction column
+  align-items center
+  gap 6px
+
+.es-opts
+  display grid
+  grid-template-columns repeat(2, minmax(0, 1fr))
+  gap 8px
+
+.es-opt
+  padding 12px
+  font-size 16px
+
+  &.right
+    background #cfe9d6
+    border-color #7fb593
+
+  &.wrong
+    background #f7d0d4
+    border-color #d98a93
+
+.es-type
+  display grid
+  gap 8px
+
+  label
+    display grid
+    gap 3px
+    font-size 13px
+    color var(--mut)
+
+  input
+    font-size 17px
+    padding 10px 12px
+
+.es-res
+  padding 10px 14px
+  border-radius 14px
+  text-align center
+
+  &.ok
+    background #cfe9d6
+    color #2f6a45
+
+  &.bad
+    background #f7d0d4
+
+.es-next
+  text-align center
+
+  .btn
+    min-width 160px
+    padding 10px 18px
+
+.es-sum
+  text-align center
+  display grid
+  gap 12px
+
+.es-emoji
+  font-size 48px
+
+// ----- Чтение -----
+
+.er-list
+  display grid
+  grid-template-columns repeat(auto-fill, minmax(260px, 1fr))
+  gap 12px
+
+.er-card
+  display grid
+  gap 8px
+  padding 14px 16px
+  border-radius 18px
+  background var(--card)
+  border 1px solid var(--ln)
+  box-shadow var(--sh)
+
+  &.done
+    border-color #9ccaa9
+
+.er-top
+  display flex
+  justify-content space-between
+  align-items center
+  gap 8px
+
+.er-head
+  display flex
+  justify-content space-between
+  align-items center
+  gap 8px
+
+.er-tools
+  display flex
+  gap 4px
+
+.er-title
+  margin 4px 0
+
+.er-text
+  width 100%
+  max-width 720px
+  margin 8px auto
+  line-height 1.85
+  padding 6px 2px
+
+  p
+    margin 0 0 .9em
+
+.rw
+  cursor pointer
+  border-radius 4px
+  padding 0 1px
+  transition background .15s
+
+  &:hover
+    background var(--ac2)
+
+  &.cur
+    background var(--ac)
+    color #fff
+
+.rw-l
+  background rgba(245, 185, 66, .35)
+
+.rw-k
+  background rgba(127, 181, 147, .3)
+
+.rw-n
+  border-bottom 1.5px dotted var(--ac)
+
+.er-nav
+  display flex
+  justify-content space-between
+  align-items center
+  gap 8px
+  max-width 720px
+  width 100%
+  margin 4px auto
+
+.er-hint
+  text-align center
+  margin-bottom 80px
+
+.er-sheet,
+.er-sel
+  position fixed
+  left 50%
+  transform translateX(-50%)
+  bottom 18px
+  z-index 30
+  width unquote('calc(100% - 24px)')
+  max-width 520px
+  padding 14px 16px
+  border-radius 20px
+  background var(--bg1)
+  border 1px solid var(--ln)
+  box-shadow 0 12px 36px rgba(60, 40, 120, .3)
+  display grid
+  gap 8px
+  animation er-up .2s ease
+
+.er-sel
+  display flex
+  align-items center
+  gap 8px
+  bottom 90px
+
+.er-sel-t
+  flex 1
+  min-width 0
+  overflow hidden
+  text-overflow ellipsis
+  white-space nowrap
+  font-style italic
+
+.er-sh-top
+  display flex
+  justify-content space-between
+  align-items center
+  gap 8px
+
+.er-sh-w
+  font-size 20px
+
+.er-sh-tr
+  font-size 18px
+
+.er-sh-in
+  display grid
+  gap 3px
+  font-size 13px
+  color var(--mut)
+
+.er-ctx
+  font-style italic
+  font-size 13px
+  color var(--mut)
+  max-height 64px
+  overflow auto
+
+.er-def
+  max-height 48px
+  overflow auto
+
+// ----- Диалоги и анимации -----
+
+.eng-dlg
+  max-width 440px
+
+@keyframes ec-pop
+  from
+    opacity 0
+    transform translateY(10px) scale(.97)
+  to
+    opacity 1
+    transform none
+
+@keyframes er-up
+  from
+    opacity 0
+    transform translate(-50%, 14px)
+  to
+    opacity 1
+    transform translate(-50%, 0)
+
+@media (prefers-reduced-motion: reduce)
+  .ec,
+  .er-sheet,
+  .er-sel
+    animation none
+
+  .ec-in
+    transition none
+
+// ----- Адаптив -----
+
+@media (max-width: 860px)
+  .eng-grid
+    grid-template-columns minmax(0, 1fr)
+
+@media (max-width: 560px)
+  .eng-lang
+    padding 5px 11px
+
+  .eng-tab
+    padding 7px 11px
+
+  .eng-w
+    flex-direction column
+    padding 11px 12px
+
+  .eng-w-side
+    flex-direction row
+    align-items center
+    width 100%
+    justify-content space-between
+
+  .eng-vh
+    display none
+
+  .eng-v
+    grid-template-columns 1fr 1fr
+    grid-template-areas 'a s' 'b c' 'd d'
+    gap 4px 8px
+
+    .v1
+      grid-area a
+      font-size 16px
+
+    .vs
+      grid-area s
+
+    .v2
+      grid-area b
+
+    .v3
+      grid-area c
+
+    .vt
+      grid-area d
+
+  .ec
+    height 240px
+
+  .ec-big
+    font-size 26px
+
+  .es-opts
+    grid-template-columns minmax(0, 1fr)
+
+  .es-grade .btn
+    padding 10px 6px
+    font-size 14px
+
+  .er-text
+    line-height 1.75
+
+  .er-sheet,
+  .er-sel
+    bottom unquote('calc(72px + env(safe-area-inset-bottom, 0px))')
+    width unquote('calc(100% - 16px)')
+
+  .er-sel
+    bottom unquote('calc(150px + env(safe-area-inset-bottom, 0px))')
+
+  .eng-tr
+    grid-template-columns 1.5fr .6fr .8fr .7fr
+    font-size 13px
+    padding 7px 4px
+
+// ----- Темы словаря -----
+
+.eng-topics
+  display grid
+  grid-template-columns repeat(auto-fill, minmax(210px, 1fr))
+  gap 12px
+
+.eng-topic
+  position relative
+  min-width 0
+  display flex
+  flex-direction column
+  gap 10px
+  padding 14px
+  border 1px solid var(--ln)
+  transition transform .18s, border-color .18s
+
+  &:hover
+    border-color var(--ac)
+    transform translateY(-2px)
+
+  &__open
+    display flex
+    flex-direction column
+    align-items flex-start
+    gap 8px
+    width 100%
+    padding 0
+    border 0
+    background transparent
+    color var(--tx)
+    text-align left
+    cursor pointer
+
+  &__icon
+    font-size 30px
+    line-height 1.2
+
+  &__actions
+    display flex
+    justify-content flex-end
+    gap 4px
+    border-top 1px solid var(--ln)
+    padding-top 6px
+
+  .eng-prog
+    width 100%
+    margin-top 4px
+
+.eng-topic-head
+  display flex
+  flex-direction column
+  gap 12px
+
+.eng-topic-title
+  display flex
+  align-items center
+  gap 12px
+  min-width 0
+
+  > span
+    font-size 34px
+    line-height 1
+
+  h2
+    margin 0 0 4px
+
+@media (max-width: 560px)
+  .eng-topics
+    grid-template-columns repeat(2, minmax(0, 1fr))
+    gap 8px
+
+  .eng-topic
+    padding 11px
+
+  .eng-topic__icon
+    font-size 26px
+
+.btn.g0,
+.btn.g1,
+.btn.g2,
+.es-res
+  color #16132e
+
+.eng-topic-open
+  background-color var(--ac2)
+  border-radius 12px
