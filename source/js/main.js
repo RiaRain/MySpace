@@ -65,11 +65,50 @@ const ICONS = [
 
 /* ===== Структура и хранение данных ===== */
 
+/* ===== События дня (дни рождения, мероприятия) ===== */
+
+const EVENT_ICONS = [
+  ['🎂', '🎂 День рождения'],
+  ['🎉', '🎉 Праздник'],
+  ['🎤', '🎤 Концерт / мероприятие'],
+  ['✈️', '✈️ Поездка'],
+  ['💍', '💍 Свадьба / годовщина'],
+  ['🎓', '🎓 Выпускной / экзамен'],
+  ['🎁', '🎁 Подарок'],
+  ['⭐', '⭐ Другое']
+];
+
+const EVENT_COLORS = [
+  ['#ff5d73', 'Красный'],
+  ['#ff8fb8', 'Розовый'],
+  ['#ff9f43', 'Оранжевый'],
+  ['#3fbf7f', 'Зелёный'],
+  ['#4a9eff', 'Синий'],
+  ['#9b6bff', 'Фиолетовый']
+];
+
+function normEvents(a) {
+  return (Array.isArray(a) ? a : [])
+    .filter(e =>
+      e && typeof e === 'object' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
+      typeof e.title === 'string' && e.title.trim()
+    )
+    .map(e => ({
+      id: typeof e.id === 'string' && e.id ? e.id.slice(0, 40) : uid(),
+      date: e.date,
+      title: e.title.trim().slice(0, 80),
+      icon: typeof e.icon === 'string' && e.icon ? e.icon.slice(0, 8) : '⭐',
+      color: /^#[0-9a-f]{6}$/i.test(e.color) ? e.color : EVENT_COLORS[0][0],
+      yearly: !!e.yearly
+    }));
+}
+
 function norm(d) {
   d = d && typeof d === 'object' ? d : {};
 
   return {
-    theme: d.theme || 'light',
+    theme: d.theme || 'dark',
 
     cats: d.cats && d.cats.length
       ? d.cats
@@ -99,7 +138,8 @@ function norm(d) {
     ach: d.ach || [],
     ideaCategories: d.ideaCategories || [],
     mood: d.mood || {},
-    vision: normVision(d.vision)
+    vision: normVision(d.vision),
+    events: normEvents(d.events)
   };
 }
 
@@ -477,7 +517,7 @@ function head() {
         : h < 18 ? 'Добрый день'
           : 'Добрый вечер';
 
-  $('#greet').textContent += (S.name ? ', ' + S.name : '') + ' ✨';
+  $('#greet').textContent += (S.name ? ', ' + S.name : '') + '!';
 
   $('#today').textContent = longDate(today());
 
@@ -520,6 +560,186 @@ function setStart(k, v) {
       delete S.mood[sel];
     }
   }
+}
+
+/* ----- события дня: кружок «от руки» на календаре ----- */
+
+let ringAnim = ''; // дата, для которой кружок рисуется с анимацией (только что добавлен)
+
+// событие попадает на день: ровно в эту дату или каждый год (если «повторять»)
+const eventsOn = k =>
+  (S.events || []).filter(e =>
+    e.date === k ||
+    (e.yearly && e.date.slice(5) === k.slice(5) && e.date <= k)
+  );
+
+// несколько вариантов «неровного» кружка с нахлёстом концов, как маркером
+const RING_PATHS = [
+  'M50 7C74 3 95 22 94 49C93 77 73 96 47 94C22 92 5 74 6 48C7 22 27 6 54 7C66 8 76 13 82 21',
+  'M40 8C66 3 93 18 95 46C97 74 76 97 48 95C21 93 4 73 5 46C6 20 30 5 58 6C70 7 80 14 87 25',
+  'M58 6C82 8 96 30 93 54C90 79 68 96 43 93C19 90 4 68 7 42C10 18 32 5 56 7C68 9 78 15 84 26'
+];
+
+function ringHTML(k, ev) {
+  let h = 0;
+
+  for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+
+  const p = RING_PATHS[h % RING_PATHS.length];
+  const rot = ((h >>> 3) % 9) - 4; // лёгкий наклон, у каждой даты свой
+
+  return `
+    <svg class="day-ring ${ringAnim === k ? 'draw' : ''}"
+         viewBox="0 0 100 100" preserveAspectRatio="none"
+         style="--ev:${ev.color};--rot:${rot}deg" aria-hidden="true">
+      <path pathLength="1" d="${p}"/>
+      <path pathLength="1" d="${p}" transform="translate(1.6 -1.2) rotate(1.5 50 50)"/>
+    </svg>
+    <span class="day-evb">${esc(ev.icon)}</span>
+  `;
+}
+
+(function injectEventCss() {
+  if (document.getElementById('ev-css')) return;
+
+  const st = document.createElement('style');
+
+  st.id = 'ev-css';
+
+  st.textContent = `
+    .day { position: relative; }
+
+    .day-ring {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      transform: rotate(var(--rot, 0deg));
+    }
+
+    .day-ring path {
+      fill: none;
+      stroke: var(--ev, #ff5d73);
+      stroke-width: 3.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .day-ring path + path { stroke-width: 1.8; opacity: .5; }
+
+    .day-ring.draw path {
+      stroke-dasharray: 1;
+      animation: evDraw .8s ease-out both;
+    }
+
+    @keyframes evDraw {
+      from { stroke-dashoffset: 1; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .day-evb {
+      position: absolute;
+      top: 1px;
+      right: 3px;
+      font-size: 10px;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .day-events {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .day-ev-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border-left: 4px solid var(--ev, #ff5d73);
+      background: rgba(128, 128, 160, .12);
+    }
+
+    .day-ev-t small { opacity: .65; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .day-ring.draw path { animation: none; }
+    }
+  `;
+
+  document.head.append(st);
+})();
+
+function eventsHTML(k) {
+  return `
+    <div class="day-events">
+      ${eventsOn(k).map(e => `
+        <div class="day-ev-row" style="--ev:${e.color}">
+          <span class="day-ev-t">
+            ${esc(e.icon)} ${esc(e.title)}${e.yearly ? ' <small>· каждый год</small>' : ''}
+          </span>
+
+          <span>
+            <button class="ib" data-evedit="${esc(e.id)}" title="Изменить">✎</button>
+            <button class="ib" data-evdel="${esc(e.id)}" title="Удалить">🗑</button>
+          </span>
+        </div>
+      `).join('')}
+
+      <button class="btn" data-evadd="1">＋ Событие дня</button>
+    </div>
+  `;
+}
+
+function eventForm(ev) {
+  form(
+    ev ? 'Изменить событие' : 'Событие дня',
+    [
+      { k: 'title', label: 'Название', val: ev?.title || '' },
+      { k: 'date', label: 'Дата', type: 'date', val: ev?.date || sel },
+      { k: 'icon', label: 'Значок', type: 'select', val: ev?.icon || EVENT_ICONS[0][0], opts: EVENT_ICONS },
+      { k: 'color', label: 'Цвет кружка', type: 'select', val: ev?.color || EVENT_COLORS[0][0], opts: EVENT_COLORS },
+      {
+        k: 'yearly',
+        label: 'Повторять',
+        type: 'select',
+        val: ev?.yearly ? '1' : '',
+        opts: [['', 'Только один раз'], ['1', 'Каждый год (день рождения, годовщина)']]
+      }
+    ],
+    v => {
+      const title = v.title.trim();
+
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return false;
+
+      const o = {
+        title: title.slice(0, 80),
+        date: v.date,
+        icon: v.icon,
+        color: v.color,
+        yearly: v.yearly === '1'
+      };
+
+      if (ev) {
+        Object.assign(ev, o);
+      } else {
+        S.events.push({ id: uid(), ...o });
+      }
+
+      ringAnim = o.date; // новый кружок «рисуется» один раз
+
+      save();
+      render();
+
+      toast((ev ? 'Событие обновлено: ' : 'Событие добавлено: ') + longDate(o.date));
+    }
+  );
 }
 
 function cal() {
@@ -580,9 +800,12 @@ function cal() {
       </div>
     ` : '';
 
+    const evs = eventsOn(k);
+
     h += `
-      <button class="day ${k === t ? 'today' : ''} ${k === sel ? 'sel' : ''}" data-d="${k}">
+      <button class="day ${k === t ? 'today' : ''} ${k === sel ? 'sel' : ''}" data-d="${k}"${evs.length ? ` title="${esc(evs.map(x => x.icon + ' ' + x.title).join(' · '))}"` : ''}>
         ${d}
+        ${evs.length ? ringHTML(k, evs[0]) : ''}
         ${bars}
         <span class="dots">
           ${ht ? '<i></i>' : ''}
@@ -593,6 +816,8 @@ function cal() {
   }
 
   $('#cal').innerHTML = h;
+
+  ringAnim = '';
 }
 
 function day() {
@@ -612,6 +837,8 @@ function day() {
           : '⚡ Настроение и энергия'}
       </button>
     </div>
+
+    ${eventsHTML(sel)}
   `;
 
   $('#dayMood').onclick = () => {
@@ -1108,6 +1335,21 @@ document.addEventListener('click', e => {
     pickDate(D.d);
   }
 
+  if (D.evadd) eventForm();
+
+  if (D.evedit) eventForm(S.events.find(x => x.id === D.evedit));
+
+  if (D.evdel) {
+    const ev = S.events.find(x => x.id === D.evdel);
+
+    if (ev && confirm(`Удалить событие «${ev.title}»?`)) {
+      S.events = S.events.filter(x => x !== ev);
+
+      save();
+      render();
+    }
+  }
+
   if (D.m) {
     setStart(
       'mood',
@@ -1326,6 +1568,7 @@ document.addEventListener('click', e => {
 
   d.classList.add('help-dialog');
 
+  
   d.innerHTML = `
     <div class="row sp">
       <h2 style="margin:0">Справка My Space</h2>
@@ -1338,35 +1581,48 @@ document.addEventListener('click', e => {
     <div class="help-content">
 
       <h3>Добро пожаловать в My Space!</h3>
-      <p>Твоё личное пространство для планирования, развития, вдохновения и организации повседневной жизни.</p>
+      <p>Твоё личное пространство для планирования, развития, вдохновения и организации повседневной жизни. Здесь можно управлять делами, отслеживать привычки, ставить цели, учиться новому и сохранять важные идеи.</p>
 
       <h3>Разделы приложения</h3>
 
-      <p><b>Главная</b> — задачи, календарь, привычки, заметки и таймер.</p>
-      <p><b>Финансы</b> — учёт доходов, расходов и бюджета.</p>
-      <p><b>Языки</b> — изучение иностранных языков и работа с новыми словами.</p>
-      <p><b>Трекер книг</b> — сохраняй книги на полках: прочитано, читаю и хочу прочитать.</p>
-      <p><b>Вишлист</b> — желания, стоимость, изображения и ссылки на покупки.</p>
-      <p><b>Карта желаний</b> — визуализация мечт и целей.</p>
-      <p><b>Идеи</b> — хранение мыслей, задумок и проектов.</p>
-      <p><b>Достижения</b> — учёт успехов и личного прогресса.</p>
+      <p><b>Главная</b> — твой ежедневный центр управления. Здесь собраны задачи, привычки, заметки, таймер и обзор дня. Планируй дела, отмечай выполненное и следи за своим прогрессом.</p>
 
-      <h3>Баллы</h3>
-      <p>За выполненную задачу начисляется 1 балл, за закрытый день — 5 баллов. Баллы можно тратить на желания из вишлиста. При отмене покупки они возвращаются.</p>
+      <p>Календарь — планирование дней и важных дат. Добавляй события: дни рождения, праздники, встречи, поездки, мероприятия и любые другие события, о которых важно помнить. Используй календарь, чтобы заранее планировать свою жизнь.</p>
 
-      <h3>Экспорт и импорт</h3>
-      <p><b>Экспорт</b> сохраняет резервную копию данных в JSON-файл.</p>
-      <p><b>Импорт</b> восстанавливает данные из сохранённой копии и может заменить текущую информацию. Перед импортом рекомендуется сделать экспорт.</p>
+      <p><b>Финансы</b> — личный учёт денег. Записывай доходы и расходы, контролируй бюджет, следи за финансовыми привычками и анализируй, на что уходят средства.</p>
 
-      <h3>Хранение данных</h3>
-      <p>Данные хранятся локально в браузере на этом устройстве. Облачной синхронизации нет.</p>
-      <p>При очистке данных браузера или смене устройства информация может потеряться. Для переноса используй экспорт и импорт.</p>
-      <p>Объём хранилища зависит от браузера. Большое количество изображений может привести к достижению лимита.</p>
+      <p><b>Языки</b> — пространство для изучения иностранных языков. Добавляй собственные слова, объединяй их в тематические подборки, используй карточки для запоминания, проходи тренировки и изучай неправильные глаголы и грамматику.</p>
+
+      <p><b>Трекер книг</b> — твоя личная библиотека. Добавляй книги на полки «Хочу прочитать», «Читаю» и «Прочитано», сохраняй информацию о книгах и отслеживай свой читательский прогресс.</p>
+
+      <p><b>Вишлист</b> — список желаний и будущих покупок. Добавляй фотографии, описания, стоимость и ссылки на товары. Отмечай исполненные желания и используй накопленные баллы для покупок.</p>
+
+      <p><b>Карта желаний</b> — визуальное пространство для мечтаний и целей. Собирай изображения, вдохновляющие идеи и напоминания о том, к чему хочешь прийти.</p>
+
+      <p><b>Идеи</b> — место для хранения мыслей, задумок, планов и будущих проектов. Записывай всё, что не хочется забыть, и возвращайся к этому в нужный момент.</p>
+
+      <p><b>Достижения</b> — история твоих успехов. Фиксируй важные результаты, маленькие победы и личные достижения, чтобы видеть, сколько всего уже сделано.</p>
+
+      <h3>Баллы и награды</h3>
+      <p>За каждую выполненную задачу начисляется 1 балл, за закрытый день — 5 баллов. Баллы можно использовать для исполнения желаний из вишлиста. При отмене покупки потраченные баллы возвращаются.</p>
+
+      <h3>Экспорт и импорт данных</h3>
+      <p><b>Экспорт</b> создаёт резервную копию всех данных приложения в JSON-файле. Сохраняй этот файл в надёжном месте.</p>
+      <p><b>Импорт</b> восстанавливает данные из ранее созданной резервной копии. При импорте текущие данные заменяются содержимым файла.</p>
+      <p><b>Важно! Регулярно создавай резервные копии данных.</b> Рекомендуется делать экспорт после внесения важных изменений и периодически сохранять свежую копию отдельно от устройства.</p>
+
+      <h3>Где хранятся данные?</h3>
+      <p><b>Все данные My Space хранятся локально в хранилище именно того браузера, в котором ты используешь приложение, на этом устройстве.</b></p>
+      <p>Данные не отправляются в облако и автоматически не синхронизируются между браузерами или устройствами.</p>
+      <p>Если открыть приложение в другом браузере или на другом устройстве, там не будет твоих сохранённых данных. Чтобы перенести информацию, используй экспорт и импорт.</p>
+      <p><b>Очистка данных браузера, удаление локального хранилища или сброс настроек браузера могут привести к безвозвратной потере информации.</b> Поэтому не забывай регулярно делать резервные копии.</p>
+      <p>Объём хранилища ограничен возможностями браузера. Большое количество изображений может привести к достижению лимита.</p>
 
       <p class="help-end"><b>Твои цели. Твой темп. Твоё пространство.</b></p>
 
     </div>
   `;
+
 
   d.showModal();
 });

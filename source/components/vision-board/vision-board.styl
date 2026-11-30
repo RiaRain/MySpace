@@ -394,6 +394,142 @@ $vb-hand = "Segoe Print", "Bradley Hand", "Marker Felt", "Chalkboard SE", "Comic
   line-height 1
   filter drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 3px rgba(0, 0, 0, .3))
 
+// ----- Гирлянды со свечением -----
+
+// Пустое место вокруг провода не перехватывает клики:
+// гирлянду можно взять за провод или лампочку.
+.vbi-lights
+  pointer-events none
+
+  .vbh
+    pointer-events auto
+
+.vbg
+  position relative
+  width 100%
+  aspect-ratio 5
+  line-height 0
+  pointer-events none
+
+.vbg-wire
+  position absolute
+  left 0
+  top 0
+  width 100%
+  height 100%
+  overflow visible
+  pointer-events none
+  filter drop-shadow(0 1px 1px rgba(0, 0, 0, .35))
+
+.vbg-hit
+  pointer-events stroke
+
+.vbg-b
+  position absolute
+  display block
+  width unquote('calc(4.5% * var(--k))')
+  min-width 6px
+  line-height 0
+  color unquote('var(--c)')
+  isolation isolate
+  pointer-events auto
+  transform-origin 50% 0
+  transform unquote('translate(-50%, 0) rotate(var(--r))')
+
+  svg
+    position relative
+    z-index 1
+
+  // ореол и «горячее ядро» лампочки
+  &:before,
+  &:after
+    content ''
+    position absolute
+    left 50%
+    top unquote('var(--hy)')
+    aspect-ratio 1
+    border-radius 50%
+    pointer-events none
+    transform translate(-50%, -50%)
+    animation-name vbGlow
+    animation-duration unquote('var(--t)')
+    animation-delay unquote('calc(var(--d) * -1)')
+    animation-iteration-count infinite
+    animation-timing-function ease-in-out
+
+  &:before
+    z-index 0
+    width 340%
+    background unquote('radial-gradient(circle, var(--c) 0%, transparent 62%)')
+
+  &:after
+    z-index 2
+    width 120%
+    background radial-gradient(circle, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, 0) 62%)
+
+.vbg .vbg-b svg
+  display block
+  width 100%
+  height auto
+  filter drop-shadow(0 1px 1px rgba(0, 0, 0, .3))
+
+// лампочки без подвеса (светлячки) центрируются на проводе
+.vbg-flat .vbg-b
+  transform-origin 50% 50%
+  transform translate(-50%, -50%)
+
+.vbg-fx-chase .vbg-b:before,
+.vbg-fx-chase .vbg-b:after
+  animation-name vbChase
+
+.vbg-fx-twinkle .vbg-b:before,
+.vbg-fx-twinkle .vbg-b:after
+  animation-name vbTwinkle
+
+// превью в палитре
+.vb-pi-lights
+  width 120px
+  padding 4px 8px
+
+@keyframes vbGlow
+  0%, 100%
+    opacity .5
+    transform translate(-50%, -50%) scale(.9)
+  50%
+    opacity .95
+    transform translate(-50%, -50%) scale(1.08)
+
+@keyframes vbChase
+  0%, 20%
+    opacity .95
+    transform translate(-50%, -50%) scale(1.08)
+  45%, 90%
+    opacity .15
+    transform translate(-50%, -50%) scale(.85)
+  100%
+    opacity .95
+    transform translate(-50%, -50%) scale(1.08)
+
+@keyframes vbTwinkle
+  0%, 100%
+    opacity .25
+    transform translate(-50%, -50%) scale(.85)
+  30%
+    opacity 1
+    transform translate(-50%, -50%) scale(1.12)
+  50%
+    opacity .55
+    transform translate(-50%, -50%) scale(.95)
+  70%
+    opacity 1
+    transform translate(-50%, -50%) scale(1.1)
+
+@media (prefers-reduced-motion: reduce)
+  .vbg-b:before,
+  .vbg-b:after
+    animation none !important
+    opacity .8
+
 // ----- Адаптив -----
 
 @media (pointer: coarse)

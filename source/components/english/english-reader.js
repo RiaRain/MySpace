@@ -69,12 +69,46 @@ function sentenceAround(text, word) {
 export function createReader(env) {
   const { data } = env;
 
+  // Стили маркеров озвучки и выбора темы (можно перенести в .styl)
+  if (typeof document !== 'undefined' && !document.getElementById('er-tts-css')) {
+    const st = document.createElement('style');
+
+    st.id = 'er-tts-css';
+
+    st.textContent = `
+      .er-text .rw-snt {
+        background: rgba(99, 102, 241, .20);
+        border-radius: 4px;
+      }
+
+      .er-text .rw.rw-say {
+        background: #6366f1 !important;
+        color: #fff !important;
+        border-radius: 4px;
+        box-shadow: 0 0 0 3px #6366f1;
+      }
+
+      .er-sh-in select {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid var(--ln);
+        border-radius: 12px;
+        background: var(--card);
+        color: inherit;
+        font: inherit;
+      }
+    `;
+
+    document.head.append(st);
+  }
+
   let openId = null;
   let sheetWord = null;
   let selText = '';
   let selTimer = 0;
   let host = null;
   let pageCache = { id: '', len: -1, pages: [] };
+  let lastTopic = ''; // последняя выбранная тема — подставляется по умолчанию
 
   const texts = () => data.texts.filter(t => t.lang === env.lang());
   const getText = id => data.texts.find(t => t.id === id);
@@ -197,6 +231,7 @@ export function createReader(env) {
     const pages = pagesOf(t);
     const at = Math.min(t.page || 0, pages.length - 1);
     const last = at === pages.length - 1;
+    const ttsHide = ttsOn() ? '' : 'display:none';
 
     return `
       <div class="er-head">
@@ -211,6 +246,12 @@ export function createReader(env) {
 
           ${CAN_SPEAK ? `
             <button class="ib" data-a="rd-say" title="Прослушать страницу">🔊</button>
+
+            <button class="ib" data-a="rd-pause" data-tts title="Пауза"
+              style="${ttsHide}">${tts.state === 'pause' ? '▶' : '⏸'}</button>
+
+            <button class="ib" data-a="rd-stop" data-tts title="Остановить"
+              style="${ttsHide}">⏹</button>
           ` : ''}
         </div>
       </div>
@@ -260,6 +301,222 @@ export function createReader(env) {
     host?.querySelectorAll('.rw.cur').forEach(e => e.classList.remove('cur'));
   }
 
+  /* ----- озвучка с паузой и продолжением с того же места ----- */
+
+  // Текст читается по предложениям; позиция запоминается (по границам слов),
+  // поэтому «Продолжить» работает и там, где встроенная пауза браузера не работает.
+  const tts = { q: [], i: 0, off: 0, pos: 0, state: 'idle', gen: 0, u: null, map: null };
+
+  const ttsOn = () => tts.state !== 'idle';
+
+  function ttsSplit(txt) {
+    const parts = String(txt || '').replace(/\s+/g, ' ').trim()
+      .match(/[^.!?…]+[.!?…]*["'»)\]]*\s*/g) || [];
+
+    const out = [];
+
+    parts.forEach(p => {
+      p = p.trim();
+
+      // очень длинные предложения дробим, иначе браузер может оборвать озвучку
+      while (p.length > 200) {
+        let k = p.lastIndexOf(' ', 180);
+
+        if (k < 60) k = 180;
+
+        out.push(p.slice(0, k).trim());
+        p = p.slice(k).trim();
+      }
+
+      if (p) out.push(p);
+    });
+
+    return out;
+  }
+
+  function ttsSync() {
+    const on = ttsOn();
+    const paused = tts.state === 'pause';
+
+    host?.querySelectorAll('[data-tts]').forEach(el => {
+      el.style.display = on ? '' : 'none';
+    });
+
+    const pb = host?.querySelector('[data-a="rd-pause"]');
+
+    if (pb) {
+      pb.textContent = paused ? '▶' : '⏸';
+      pb.title = paused ? 'Продолжить' : 'Пауза';
+    }
+  }
+
+  // Карта «предложение → слова страницы» для подсветки читаемого места
+  function ttsMap(chunks) {
+    const base = [];
+    const starts = [];
+    let n = 0;
+
+    chunks.forEach(c => {
+      const st = [...c.matchAll(WORD_RE)].map(m => m.index);
+
+      base.push(n);
+      starts.push(st);
+      n += st.length;
+    });
+
+    return { base, starts, total: n };
+  }
+
+  function ttsClear() {
+    host?.querySelectorAll('.rw-snt, .rw-say').forEach(e => {
+      e.classList.remove('rw-snt', 'rw-say');
+    });
+  }
+
+  // k — номер предложения, abs — позиция символа в нём
+  function ttsMark(k, abs) {
+    const m = tts.map;
+    const art = host?.querySelector('.er-text');
+
+    if (!m || !art) return;
+
+    const spans = art.querySelectorAll('.rw');
+
+    // страница изменилась / слова не совпали — не подсвечиваем неверно
+    if (spans.length !== m.total) return;
+
+    ttsClear();
+
+    const st = m.starts[k];
+
+    if (!st || !st.length) return;
+
+    for (let j = 0; j < st.length; j++) spans[m.base[k] + j].classList.add('rw-snt');
+
+    let w = 0;
+
+    while (w + 1 < st.length && st[w + 1] <= abs) w++;
+
+    const el = spans[m.base[k] + w];
+
+    el.classList.add('rw-say');
+
+    // не даём текущему слову уйти за экран
+    const r = el.getBoundingClientRect();
+
+    if (r.top < 90 || r.bottom > window.innerHeight - 130) {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  function ttsRun() {
+    if (typeof speechSynthesis === 'undefined') return;
+
+    const my = ++tts.gen;
+
+    const next = () => {
+      if (my !== tts.gen) return;
+
+      if (tts.i >= tts.q.length) {
+        tts.state = 'idle';
+        tts.q = [];
+        tts.u = null;
+        tts.map = null;
+        ttsClear();
+        ttsSync();
+        return;
+      }
+
+      const u = new SpeechSynthesisUtterance(tts.q[tts.i].slice(tts.off));
+
+      u.lang = env.L().tts;
+
+      u.onboundary = e => {
+        if (my === tts.gen && e.name !== 'sentence') {
+          tts.pos = tts.off + e.charIndex;
+          ttsMark(tts.i, tts.pos);
+        }
+      };
+
+      u.onend = () => {
+        if (my !== tts.gen) return;
+
+        tts.i++;
+        tts.off = 0;
+        tts.pos = 0;
+        next();
+      };
+
+      u.onerror = e => {
+        if (my !== tts.gen) return;
+        if (e.error === 'interrupted' || e.error === 'canceled') return;
+
+        tts.i++;
+        tts.off = 0;
+        tts.pos = 0;
+        next();
+      };
+
+      ttsMark(tts.i, tts.off);
+
+      tts.u = u; // держим ссылку, иначе Chrome может не вызвать onend
+      speechSynthesis.speak(u);
+    };
+
+    next();
+  }
+
+  function ttsStop() {
+    tts.gen++;
+    tts.state = 'idle';
+    tts.q = [];
+    tts.i = 0;
+    tts.off = 0;
+    tts.pos = 0;
+    tts.u = null;
+    tts.map = null;
+    ttsClear();
+
+    if (typeof speechSynthesis !== 'undefined') {
+      speechSynthesis.cancel();
+      speechSynthesis.resume?.();
+    }
+
+    ttsSync();
+  }
+
+  function ttsPause() {
+    if (tts.state === 'play') {
+      tts.gen++; // старые события больше не учитываются
+      tts.state = 'pause';
+      tts.off = tts.pos; // продолжим с последнего слова
+
+      speechSynthesis.cancel();
+    } else if (tts.state === 'pause') {
+      tts.state = 'play';
+      ttsRun();
+    }
+
+    ttsSync();
+  }
+
+  function ttsSay(txt, mark = false) {
+    if (typeof speechSynthesis === 'undefined') return;
+
+    ttsStop();
+
+    tts.q = ttsSplit(txt);
+
+    if (!tts.q.length) return;
+
+    // подсвечиваем слова только при чтении страницы (не отдельной фразы)
+    tts.map = mark ? ttsMap(tts.q) : null;
+
+    tts.state = 'play';
+    ttsRun();
+    ttsSync();
+  }
+
   function openSheet(word, el) {
     const s = sheetEl();
     const t = getText(openId);
@@ -276,7 +533,7 @@ export function createReader(env) {
     const page = pagesOf(t)[Math.min(t.page || 0, pagesOf(t).length - 1)].join('\n');
     const ctx = sentenceAround(page, word);
 
-    sheetWord = { word, have, ctx, info: {} };
+    sheetWord = { word, have, ctx, info: {}, topicId: lastTopic };
 
     paintSheet();
 
@@ -294,6 +551,14 @@ export function createReader(env) {
     const s = sheetEl();
 
     if (!s || !sheetWord) return;
+
+    // при перерисовке (пришёл перевод) не теряем выбранную тему
+    const prevTopic = s.querySelector('#erTopic');
+
+    if (prevTopic) sheetWord.topicId = prevTopic.value;
+
+    const topics = data.topics.filter(x => x.lang === env.lang());
+    const curTopic = topics.some(x => x.id === sheetWord.topicId) ? sheetWord.topicId : '';
 
     const { word, have, ctx, info } = sheetWord;
     const c = have || {};
@@ -332,6 +597,20 @@ export function createReader(env) {
             <input id="erTr" value="${esc(tr)}"
               placeholder="${info.tr === undefined ? 'ищу перевод…' : 'введи перевод'}">
           </label>
+
+          ${topics.length ? `
+            <label class="er-sh-in">
+              Тема
+              <select id="erTopic">
+                <option value="">Без темы</option>
+                ${topics.map(x => `
+                  <option value="${esc(x.id)}" ${x.id === curTopic ? 'selected' : ''}>
+                    ${esc(x.icon || '📚')} ${esc(x.title)}
+                  </option>
+                `).join('')}
+              </select>
+            </label>
+          ` : ''}
 
           ${info.def ? `<div class="mut er-def">${esc(info.def)}</div>` : ''}
           ${ctx ? `<div class="er-ctx">«${esc(ctx)}»</div>` : ''}
@@ -391,7 +670,7 @@ export function createReader(env) {
     t.page = Math.max(0, Math.min(pages.length - 1, n));
     t.max = Math.max(t.max || 0, t.page);
 
-    speechSynthesis?.cancel?.();
+    ttsStop();
 
     env.commit();
     env.rerender();
@@ -514,7 +793,7 @@ export function createReader(env) {
         return true;
 
       case 'rd-close':
-        speechSynthesis?.cancel?.();
+        ttsStop();
         openId = null;
         closeSheet();
         env.rerender();
@@ -556,9 +835,17 @@ export function createReader(env) {
         const pages = pagesOf(t);
         const txt = pages[Math.min(t.page || 0, pages.length - 1)].join(' ');
 
-        speak(txt, env.L().tts);
+        ttsSay(txt, true);
         return true;
       }
+
+      case 'rd-pause':
+        ttsPause();
+        return true;
+
+      case 'rd-stop':
+        ttsStop();
+        return true;
 
       case 'rd-sx':
         closeSheet();
@@ -580,8 +867,19 @@ export function createReader(env) {
         const tr = (host.querySelector('#erTr')?.value || '').trim();
         const inf = sheetWord.info;
 
-        env.addWord({
-          w: sheetWord.word,
+        const w0 = sheetWord.word;
+
+        const pickedTopic = host.querySelector('#erTopic')?.value || '';
+
+        const topicId = data.topics.some(
+          x => x.id === pickedTopic && x.lang === env.lang()
+        ) ? pickedTopic : '';
+
+        lastTopic = topicId;
+
+        const added = env.addWord({
+          w: w0,
+          topicId,
           tr,
           ts: inf.ts || '',
           pos: inf.pos || '',
@@ -589,6 +887,21 @@ export function createReader(env) {
           ex: sheetWord.ctx || inf.ex || '',
           src: t.title
         });
+
+        // Нажали «В словарь», пока перевод ещё искался, — информации нет.
+        // Добираем транскрипцию (и перевод, если поле пустое) после добавления.
+        if (added && (!added.ts || !added.tr)) {
+          lookup(w0, env.lang()).then(r => {
+            let ch = false;
+
+            if (!added.ts && r.ts) { added.ts = r.ts; ch = true; }
+            if (!added.tr && r.tr) { added.tr = r.tr; ch = true; }
+            if (!added.pos && r.pos) { added.pos = r.pos; ch = true; }
+            if (!added.au && r.au) { added.au = r.au; ch = true; }
+
+            if (ch) env.commit();
+          }).catch(() => {});
+        }
 
         env.bump('add', 1);
         env.toast('Слово добавлено в словарь');
@@ -613,7 +926,7 @@ export function createReader(env) {
         return true;
 
       case 'rd-pl':
-        speak(selText, env.L().tts);
+        ttsSay(selText);
         return true;
 
       case 'rd-padd':
@@ -664,6 +977,9 @@ export function createReader(env) {
     reset() {
       openId = null;
       sheetWord = null;
+
+      // уходим из читалки — озвучка не должна продолжаться «в пустоту»
+      ttsStop();
     },
 
     click,

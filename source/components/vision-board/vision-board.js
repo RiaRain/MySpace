@@ -24,7 +24,7 @@ const BGS = [
 ];
 
 const TYPES = ['photo', 'note', 'label', 'deco', 'sticker'];
-const KINDS = ['pin', 'clip', 'tape', 'emoji'];
+const KINDS = ['pin', 'clip', 'tape', 'emoji', 'lights'];
 
 const NOTE_COLORS = [
   '#fff0a3', '#ffd1e0', '#cdeed8', '#cfe3ff', '#e4d5ff', '#ffd9b8'
@@ -71,6 +71,7 @@ const DEF_W = {
   pin: 6,
   clip: 5,
   tape: 22,
+  lights: 60,
   emoji: 10,
   sticker: 10
 };
@@ -82,6 +83,7 @@ const NAMES = {
   pin: 'Кнопка',
   clip: 'Скрепка',
   tape: 'Скотч',
+  lights: 'Гирлянда',
   emoji: 'Наклейка',
   sticker: 'Мой стикер'
 };
@@ -176,6 +178,8 @@ function normItem(i) {
       o.v = HEX.test(i.v) ? i.v : CLIP_COLORS[0];
     } else if (o.kind === 'tape') {
       o.v = TAPES[i.v] ? i.v : 'pink';
+    } else if (o.kind === 'lights') {
+      o.v = Object.prototype.hasOwnProperty.call(GARLANDS, i.v) ? i.v : 'warm';
     } else {
       o.v = str(i.v, 16) || '⭐';
     }
@@ -230,6 +234,191 @@ const tapeCss = k => {
 
   return `--t1:${a};--t2:${b}`;
 };
+
+/* ===== Гирлянды со свечением ===== */
+
+const starPts = (cx, cy, R, r) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const k = i % 2 ? r : R;
+
+    return `${r2(cx + k * Math.cos(a))},${r2(cy + k * Math.sin(a))}`;
+  }).join(' ');
+
+// Формы «лампочек». Цвет берётся из currentColor (CSS-переменная --c).
+const GARLAND_SHAPES = {
+  bulb: {
+    vb: '0 0 20 30',
+    hang: true,
+    hy: '58%',
+    svg: `
+      <rect x="7" y="0" width="6" height="7" rx="1.4" fill="#3a3f36"/>
+      <path d="M7 3h6M7 5h6" stroke="#000" stroke-opacity=".28" stroke-width=".7"/>
+      <path d="M10 6.5C16.6 6.5 18.6 12 16.6 17C15.1 20.8 13 22.6 13 25C13 26.7 11.7 27.8 10 27.8C8.3 27.8 7 26.7 7 25C7 22.6 4.9 20.8 3.4 17C1.4 12 3.4 6.5 10 6.5Z" fill="currentColor"/>
+      <ellipse cx="10" cy="15.5" rx="3.8" ry="5.8" fill="#fff" opacity=".45"/>
+      <ellipse cx="6.5" cy="12" rx="1.5" ry="2.6" fill="#fff" opacity=".75" transform="rotate(14 6.5 12)"/>`
+  },
+
+  star: {
+    vb: '0 0 20 30',
+    hang: true,
+    hy: '58%',
+    svg: `
+      <path d="M10 0V8.2" stroke="#3b3b3b" stroke-width="1.1" stroke-linecap="round"/>
+      <polygon points="${starPts(10, 17.5, 10, 4.4)}" fill="currentColor"
+        stroke="rgba(0,0,0,.15)" stroke-width=".6" stroke-linejoin="round"/>
+      <circle cx="10" cy="17.5" r="2.6" fill="#fff" opacity=".55"/>`
+  },
+
+  heart: {
+    vb: '0 0 20 30',
+    hang: true,
+    hy: '60%',
+    svg: `
+      <path d="M10 0V9" stroke="#3b3b3b" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M10 27C3 21.5 1 16.5 1 12.5C1 9 3.6 6.8 6.3 6.8C8 6.8 9.4 7.7 10 9.2C10.6 7.7 12 6.8 13.7 6.8C16.4 6.8 19 9 19 12.5C19 16.5 17 21.5 10 27Z" fill="currentColor"/>
+      <ellipse cx="6" cy="11.5" rx="2" ry="1.5" fill="#fff" opacity=".7" transform="rotate(-30 6 11.5)"/>`
+  },
+
+  lantern: {
+    vb: '0 0 20 30',
+    hang: true,
+    hy: '46%',
+    svg: `
+      <path d="M10 0V3" stroke="#3b3b3b" stroke-width="1"/>
+      <rect x="6" y="2.6" width="8" height="2.2" rx="1" fill="#4a3a2a"/>
+      <rect x="2" y="4" width="16" height="19" rx="7.5" fill="currentColor"/>
+      <path d="M10 4.2V22.8M6.2 4.6C4.4 10 4.4 17 6.2 22.4M13.8 4.6C15.6 10 15.6 17 13.8 22.4"
+        fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".8"/>
+      <ellipse cx="10" cy="13.5" rx="4" ry="7" fill="#fff" opacity=".3"/>
+      <rect x="6" y="22.4" width="8" height="2.2" rx="1" fill="#4a3a2a"/>
+      <path d="M10 24.6V28.5" stroke="#4a3a2a" stroke-width="1" stroke-linecap="round"/>
+      <circle cx="10" cy="28.6" r="1.3" fill="currentColor"/>`
+  },
+
+  dot: {
+    vb: '0 0 20 20',
+    hang: false,
+    hy: '50%',
+    svg: `
+      <circle cx="10" cy="10" r="6.5" fill="currentColor"/>
+      <circle cx="10" cy="10" r="3" fill="#fff" opacity=".75"/>`
+  }
+};
+
+/*
+ * Варианты гирлянд:
+ *   swags  — число «провисов» провода
+ *   per    — лампочек на каждом провисе
+ *   sag    — глубина провиса (в единицах viewBox 500×100)
+ *   k      — относительный размер лампочки
+ *   fx     — эффект свечения: breathe (плавное дыхание),
+ *            chase (бегущие огни), twinkle (мерцание)
+ */
+const GARLANDS = {
+  warm: {
+    name: 'Тёплые лампочки',
+    shape: 'bulb',
+    colors: ['#ffd36b', '#ffe6a1', '#ffc15a'],
+    swags: 3, per: 3, sag: 30, k: 1,
+    wire: '#3d4a3a', fx: 'breathe'
+  },
+  color: {
+    name: 'Разноцветные огни',
+    shape: 'bulb',
+    colors: ['#ff5468', '#ffd23f', '#3ddc84', '#3d9bff', '#c06bff'],
+    swags: 3, per: 3, sag: 30, k: 1,
+    wire: '#2f4a35', fx: 'chase'
+  },
+  stars: {
+    name: 'Звёздочки',
+    shape: 'star',
+    colors: ['#ffe066', '#fff1a8', '#ffd24a'],
+    swags: 2, per: 4, sag: 34, k: 1.15,
+    wire: '#5b4a2e', fx: 'twinkle'
+  },
+  hearts: {
+    name: 'Сердечки',
+    shape: 'heart',
+    colors: ['#ff5c9a', '#ff8fba', '#ff3d7f'],
+    swags: 2, per: 3, sag: 34, k: 1.2,
+    wire: '#6a3a4c', fx: 'breathe'
+  },
+  lanterns: {
+    name: 'Фонарики',
+    shape: 'lantern',
+    colors: ['#ff7b54', '#ffb03b', '#ff5d8f'],
+    swags: 2, per: 3, sag: 32, k: 1.35,
+    wire: '#4a3a2a', fx: 'breathe'
+  },
+  fairy: {
+    name: 'Светлячки',
+    shape: 'dot',
+    colors: ['#fff4c9', '#d6ecff', '#ffdcef'],
+    swags: 4, per: 6, sag: 26, k: 0.5,
+    wire: '#b9a98c', wireW: 1.2, fx: 'twinkle'
+  }
+};
+
+function garlandHTML(v) {
+  const g = GARLANDS[v] || GARLANDS.warm;
+  const sh = GARLAND_SHAPES[g.shape];
+
+  const X0 = 6;
+  const X1 = 494;
+  const Y = 6;
+  const seg = (X1 - X0) / g.swags;
+
+  let path = '';
+  let nails = '';
+  let bulbs = '';
+  let n = 0;
+
+  for (let s = 0; s < g.swags; s++) {
+    const a = X0 + seg * s;
+    const b = a + seg;
+
+    path += `M${r2(a)} ${Y}Q${r2(a + seg / 2)} ${r2(Y + g.sag * 2)} ${r2(b)} ${Y}`;
+    nails += `<circle cx="${r2(a)}" cy="${Y}" r="3.2"/>`;
+
+    for (let j = 1; j <= g.per; j++) {
+      const t = j / (g.per + 1);
+      const x = a + seg * t;
+      const y = Y + 4 * g.sag * t * (1 - t);
+
+      // детерминированный «случайный» сдвиг фазы (чтобы не мигали в унисон)
+      const o = ((n * 7) % 10) / 10;
+
+      const dur = g.fx === 'chase'
+        ? 2.4
+        : g.fx === 'twinkle' ? 1.5 + o * 1.8 : 3.4 + o * 1.2;
+
+      const del = g.fx === 'chase' ? (n % 6) * 0.4 : o * 3;
+      const tilt = sh.hang ? (n % 2 ? 1 : -1) * (2 + o * 4) : 0;
+
+      bulbs += `
+        <span class="vbg-b"
+              style="left:${r2(x / 5)}%;top:${r2(y)}%;--c:${g.colors[n % g.colors.length]};--t:${r2(dur)}s;--d:${r2(del)}s;--r:${r2(tilt)}deg;--hy:${sh.hy}">
+          <svg viewBox="${sh.vb}" aria-hidden="true">${sh.svg}</svg>
+        </span>`;
+
+      n++;
+    }
+  }
+
+  nails += `<circle cx="${X1}" cy="${Y}" r="3.2"/>`;
+
+  return `
+    <div class="vbg vbg-fx-${g.fx}${sh.hang ? '' : ' vbg-flat'}" style="--k:${g.k}">
+      <svg class="vbg-wire" viewBox="0 0 500 100" aria-hidden="true">
+        <path class="vbg-hit" d="${path}" fill="none" stroke="transparent" stroke-width="18"/>
+        <path d="${path}" fill="none" stroke="${g.wire}"
+              stroke-width="${g.wireW || 2}" stroke-linecap="round"/>
+        <g fill="#cdbf9f" stroke="rgba(0,0,0,.35)" stroke-width=".8">${nails}</g>
+      </svg>
+      ${bulbs}
+    </div>`;
+}
 
 function fixHTML(fix) {
   if (!fix) return '';
@@ -295,6 +484,8 @@ function bodyOf(it) {
       </div>
     `;
   }
+
+  if (it.kind === 'lights') return garlandHTML(it.v);
 
   if (it.kind === 'pin') return pinSVG(it.v);
   if (it.kind === 'clip') return clipSVG(it.v);
@@ -460,6 +651,15 @@ export function mountVisionBoard(host, data, opts = {}) {
         </div>
 
         <div class="vb-pg">
+          <span class="mut">Гирлянды</span>
+          ${Object.entries(GARLANDS).map(([k, g]) => `
+            <button class="vb-pi vb-pi-lights" data-a="add" data-k="lights" data-v="${k}" title="${g.name}">
+              ${garlandHTML(k)}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="vb-pg">
           <span class="mut">Стикеры</span>
 
           ${EMOJI.map(e => `
@@ -594,13 +794,13 @@ export function mountVisionBoard(host, data, opts = {}) {
 
     const k = kindOf(it);
     const canText = ['photo', 'note', 'label'].includes(k);
-    const canColor = ['note', 'label', 'pin', 'clip', 'tape'].includes(k);
+    const canColor = ['note', 'label', 'pin', 'clip', 'tape', 'lights'].includes(k);
     const canFix = ['photo', 'note'].includes(k);
 
     $sel.innerHTML = `
       <b class="vb-sel-t">${NAMES[k]}</b>
       ${canText ? sb('edit', '<i class="bi bi-pencil"></i>', 'Текст') : ''}
-      ${canColor ? sb('color', '<i class="bi bi-palette"></i>', 'Цвет') : ''}
+      ${canColor ? sb('color', '<i class="bi bi-palette"></i>', k === 'lights' ? 'Вид' : 'Цвет') : ''}
       ${canFix ? sb('fix', '<i class="bi bi-pin-angle"></i>', 'Крепление') : ''}
       ${sb('rotl', '<i class="bi bi-arrow-counterclockwise"></i>', '', 'Повернуть влево')}
       ${sb('rotr', '<i class="bi bi-arrow-clockwise"></i>', '', 'Повернуть вправо')}
@@ -1117,6 +1317,9 @@ export function mountVisionBoard(host, data, opts = {}) {
           it.v = cycle(CLIP_COLORS, it.v);
         } else if (it.kind === 'tape') {
           it.v = cycle(Object.keys(TAPES), it.v);
+        } else if (it.kind === 'lights') {
+          it.v = cycle(Object.keys(GARLANDS), it.v);
+          toast('Гирлянда: ' + GARLANDS[it.v].name);
         }
 
         repaintItem(it.id);

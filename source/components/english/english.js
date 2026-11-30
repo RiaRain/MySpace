@@ -506,6 +506,18 @@ export function mountEnglish(host, data, ctx = {}) {
   function wordForm(x, pre = {}) {
     const src = x || pre;
 
+    // Темы текущего языка для выбора («Без темы» — слово без темы)
+    const topicOpts = [
+      ['', 'Без темы'],
+      ...data.topics
+        .filter(t => t.lang === lang())
+        .map(t => [t.id, `${t.icon || '📚'} ${t.title}`])
+    ];
+
+    const curTopic = topicOpts.some(o => o[0] === src.topicId)
+      ? src.topicId
+      : '';
+
     const dlg = openForm(
       x ? 'Изменить слово' : 'Новое слово или фраза',
       [
@@ -517,6 +529,7 @@ export function mountEnglish(host, data, ctx = {}) {
           opts: [['word', 'Слово'], ['phrase', 'Фраза / выражение']]
         },
         { k: 'w', label: 'Слово или фраза', val: src.w || '' },
+        { k: 'topicId', label: 'Тема', type: 'select', val: curTopic, opts: topicOpts },
         { k: 'ts', label: 'Транскрипция', val: src.ts || '', ph: '/ˈeksəmpl/' },
         { k: 'tr', label: 'Перевод', val: src.tr || '' },
         { k: 'pos', label: 'Часть речи (необязательно)', val: src.pos || '', ph: 'noun, verb…' },
@@ -533,7 +546,9 @@ export function mountEnglish(host, data, ctx = {}) {
           pos: v.pos.trim(),
           ex: v.ex.trim(),
           au: d.dataset.au || (x && x.w === v.w.trim() ? x.au : ''),
-          topicId: x ? x.topicId : (pre.topicId || ''),
+          topicId: topicOpts.some(o => o[0] === v.topicId)
+            ? v.topicId
+            : (x ? x.topicId : ''),
         };
 
         if (x) {
@@ -580,18 +595,31 @@ export function mountEnglish(host, data, ctx = {}) {
               return;
             }
 
-            const set = (k, v) => {
+            // Перевод и транскрипция: сначала очищаем, затем записываем заново
+            // (чтобы при повторном поиске не оставались данные прошлого слова).
+            const put = (k, v) => {
+              const el = d.querySelector(`[name=${k}]`);
+
+              if (el) el.value = v || '';
+            };
+
+            // Остальные поля заполняем только если они пустые
+            const fill = (k, v) => {
               const el = d.querySelector(`[name=${k}]`);
 
               if (v && el && !el.value) el.value = v;
             };
 
-            set('ts', r.ts);
-            set('tr', r.tr);
-            set('pos', r.pos);
-            set('ex', r.ex);
+            put('ts', '');
+            put('tr', '');
+
+            put('ts', r.ts);
+            put('tr', r.tr);
+            fill('pos', r.pos);
+            fill('ex', r.ex);
 
             if (r.au) d.dataset.au = r.au;
+            else delete d.dataset.au;
           };
 
           wl.after(b);
