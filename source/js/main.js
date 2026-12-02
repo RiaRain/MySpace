@@ -4,6 +4,7 @@ import { openHabitTracker } from '../components/habit-tracker/habit-tracker.js';
 import { initDayOverview } from '../components/day-overview/day-overview';
 import { mountVisionBoard, normVision } from '../components/vision-board/vision-board.js';
 import { mountEnglish, normEnglish } from '../components/english/english.js';
+import { mountNutrition } from '../components/nutrition/nutrition.js';
 
 /* ===== Данные и настройки ===== */
 
@@ -1745,7 +1746,8 @@ const PAGES = [
   ['wish', 'gift.png', 'gift-dark.png', 'Вишлист'],
   ['vision', 'map.png', 'map-dark.png', 'Карта желаний'],
   ['ideas', 'idea.png', 'idea-dark.png', 'Идеи'],
-  ['ach', 'win.png', 'win-dark.png', 'Достижения']
+  ['ach', 'win.png', 'win-dark.png', 'Достижения'],
+  ['nutrition', 'apple.png', 'apple-dark.png', 'Питание'],
 ];
 
 const CHEER = [
@@ -3373,6 +3375,22 @@ function achForm(x) {
     }
   );
 }
+
+/* ===== Питание ===== */
+
+R.nutrition = () => {
+  const host = document.createElement('div');
+
+  host.id = 'nutrition-root';
+
+  $('#pg').replaceChildren(host);
+
+  S.nutrition ||= {};
+
+  mountNutrition(host, S.nutrition, {
+    onChange: save
+  });
+};
 
 initDayOverview({
   getDate: () => sel,
