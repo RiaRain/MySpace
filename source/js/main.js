@@ -1747,7 +1747,6 @@ const PAGES = [
   ['vision', 'map.png', 'map-dark.png', 'Карта желаний'],
   ['ideas', 'idea.png', 'idea-dark.png', 'Идеи'],
   ['ach', 'win.png', 'win-dark.png', 'Достижения'],
-  ['nutrition', 'apple.png', 'apple-dark.png', 'Питание'],
 ];
 
 const CHEER = [
